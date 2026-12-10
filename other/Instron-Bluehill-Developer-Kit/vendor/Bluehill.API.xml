@@ -1,0 +1,2034 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Bluehill.API</name>
+    </assembly>
+    <members>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState">
+            <summary>
+            An enumerated list of Bluehill Safety states
+            for 3400 and 6800 series frames
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.Disconnected">
+            <summary>
+            Frame is not connected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.DemoMode">
+            <summary>
+            Only true in demo mode
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.Disabled">
+            <summary>
+            Frame is disabled, no fault
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.Fault">
+            <summary>
+            Frame is disabled and  in a fault
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.SetupNoMotion">
+            <summary>
+            Limited motion allowed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.SetupMotion">
+            <summary>
+            Crosshead is moving but at a limited speed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.CautionNoMotion">
+            <summary>
+            Unrestricted movement is allowed but has not occured
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.CautionMotion">
+            <summary>
+            Movement
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillSafetyState.UnRestricted">
+            <summary>
+            Testing or unrestricted movement allowed
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumClientWindowState">
+            <summary>
+            Enumerations for controlling the window state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumClientWindowState.Minimized">
+            <summary>
+            The minimized window
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumClientWindowState.Maximized">
+            <summary>
+            The maximized window
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumClientWindowState.CustomSize">
+            <summary>
+            A custom-sized window
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumClientWindowState.Normal">
+            <summary>
+            Normal sized window
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumControlPanelItem">
+            <summary>
+            Control panel items
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumControlPanelItem.StartStopButtons">
+            <summary>
+            The start/stop buttons on the Control Panel.
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumFeature">
+            <summary>
+            An enumerated list of units
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumFeature.AbsolutePosition">
+            <summary>
+            True if the frame supports absolute position
+            measurements and movements
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumFeature.SafetyStates">
+            <summary>
+            True if the system supports safety states
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState">
+            <summary>
+            An enumerated list of grip notification
+            These are only available for 3400 and 6800 series frames
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.GripsOpen">
+            <summary>
+            Frame is not connected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.TopGripClosedInitialPressure">
+            <summary>
+            Top grip is at initial(setup) pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.BottomGripClosedInitialPressure">
+            <summary>
+            Bottom grip is at initial(setup) pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.TopGripClosedFullPressure">
+            <summary>
+            Top grip at full pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.BottomGripClosedFullPressure">
+            <summary>
+            Bottom grip is at full pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.CloseRequestActive">
+            <summary>
+            A request to close the grips is active
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.ManifoldDepressurizing">
+            <summary>
+            The system manifold is depresurizing
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.ManifoldPressurizigInitial">
+            <summary>
+            The system manifold is pressurizing to initial(setup) pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.ManifoldPressurizingFull">
+            <summary>
+            The system manifold is pressurizing to full(method) pressure
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.GripsReady">
+             <summary>
+            Grips are ready, closed at full pressure
+             </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.GripsCannotReachFullPressure">
+            <summary>
+            The grips could not reach full pressure.  The FW has timed out
+            and the grips will be opened
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripState.GripsHardwareError">
+            <summary>
+            There was an error with the airkit
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute">
+            <summary>
+            Type of parameter attributes
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute.Category">
+            <summary>
+            The parameter's category
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute.Name">
+            <summary>
+            The original name of the parameter
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute.Prompt">
+            <summary>
+            The user defined prompt for the parameter
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute.Active">
+            <summary>
+            A boolean attribute indicating if the parameter is actively in-use 
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDateTime">
+            <summary>
+            Enum used to define available date time parameters
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements">
+            <summary>
+            An enumerated list of standard measurements
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.NonStandard">
+            <summary>
+            Not a standard measurement, or unspecified
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Displacement">
+            <summary>
+            Primary displacement or rotation
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Force">
+            <summary>
+            Primary force or torque (in slot 1)
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Strain2">
+            <summary>
+            Physical strain in slot 2
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Strain1">
+            <summary>
+            Physical strain in slot 3
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Time">
+            <summary>
+            Test time
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.AxialStrain">
+            <summary>
+            Axial composite strain
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.AxialDisplacement">
+            <summary>
+            Axial displacement based on axial composite strain
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements.Stress">
+            <summary>
+            Stress based on primary force
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors">
+            <summary>
+            A enumerated list of possible API Errors
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.NoError">
+            <summary>
+            There isn't an Error
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.SampleNotOpen">
+            <summary>
+            The sample is not open
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.MethodNotOpen">
+            <summary>
+            The method is not open
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.SampleNotClosed">
+            <summary>
+            The sample is not closed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.MethodNotClosed">
+            <summary>
+            The method is not closed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ParameterIsReadOnly">
+            <summary>
+            The parameter is read only and cannot be set
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.SpecimenDoesNotExist">
+            <summary>
+            The specimen does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ChannelDoesNotExist">
+            <summary>
+            The channel does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.MethodDoesNotExist">
+            <summary>
+            The method does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.SampleDoesNotExist">
+            <summary>
+            The sample does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.TestIsRunning">
+            <summary>
+            The test is running
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.TestIsNotRunning">
+            <summary>
+            The test is not running
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.CrossheadNotMoving">
+            <summary>
+            The crosshead is not moving
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.InsufficientPrivileges">
+            <summary>
+            The user does not have sufficient privileges
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.IncorrectValueType">
+            <summary>
+            The specified value type was not expected by the parameter
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.FileNotFound">
+            <summary>
+            The file is not found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ChannelIsNotValid">
+            <summary>
+            The channel is not valid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.MaxSpecimensExceeded">
+            <summary>
+            The maximum number of specimens has been reached
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ParameterDoesNotExist">
+            <summary>
+            The parameter does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.OptionNotAvailable">
+            <summary>
+            The option is not available
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.BluehillNotRunning">
+            <summary>
+            Bluehill is not running
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.UnknownError">
+            <summary>
+            There has been an unknown error
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.IncorrectUnits">
+            <summary>
+            The parameter was not expecting this unit type
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.APIFailedToConnect">
+            <summary>
+            The API failed to connect
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.APIAlreadyConnected">
+            <summary>
+            The API is already connected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.APINotPurchased">
+            <summary>
+            The API feature has not been purchased.  Please contact Instron for help.
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.TestIsNotReady">
+            <summary>
+            The test is not ready
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.TimeoutExceeded">
+            <summary>
+            A timeout has been exceeded
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.SecurityPreventingAPIUse">
+            <summary>
+            Obsolete
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.PromptedTestIsNotEnabled">
+            <summary>
+            Prompted test is not enabled
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AttributeTypeNotSupported">
+            <summary>
+            the attribute specified is not supported
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.BluehillLocked">
+            <summary>
+            The operation cannot be performed when Bluehill is locked
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.NoUser">
+            <summary>
+            The operation cannot be performed when security is enabled and there is no user logged in
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutopositionNotAvailable">
+            <summary>
+            Autoposition is disabled or no fixture selected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutoPositionFixtureNotValid">
+            <summary>
+            The selected fixture is not valid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutoPositionBluehillNotReady">
+            <summary>
+            Bluehill isn't in the right state 
+            to perform the move
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutoPositionFrameNotInCaution">
+            <summary>
+            The frame isn't in the correct safety state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutoPositionErrorDuringSetup">
+            <summary>
+            The position move failed during setup
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.AutoPositionMoveNotCompleted">
+            <summary>
+            The move was never completed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.PathNotFound">
+            <summary>
+            The path was not found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ServerDisconnected">
+            <summary>
+            The server disconnected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors.ServerError">
+            <summary>
+            The server encountered an error
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState">
+            <summary>
+            An enumerated list of Bluehill states
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.BluehillStarting">
+            <summary>
+            Bluehill is starting
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.BluehillHome">
+            <summary>
+            Bluehill is on the home screen
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.SampleOpened">
+            <summary>
+            The sample is opened
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.ReadyToStartTest">
+            <summary>
+            Bluehill is ready to start a test
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.UnableToStartTest">
+            <summary>
+            Bluehill is unable to start a test
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PreSample">
+            <summary>
+            Prompted Test is enabled and it is in the PreSample state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PreTest">
+            <summary>
+            Prompted Test is enabled and it is in the PreTest state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.Testing">
+            <summary>
+            An active test is underway
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.TestEnded">
+            <summary>
+            The test has ended
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PreCalculations">
+            <summary>
+            Prompted Test is enabled and it is in the PreCalc state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.Calculating">
+            <summary>
+            Bluehill is currently processing calculations
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PostCalculations">
+            <summary>
+            Prompted Test is enabled and it is in the PostCalculations state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PostSpecimen">
+            <summary>
+            Prompted Test is enabled and it is in the PostSpecimen state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.PostSample">
+            <summary>
+            Prompted Test is enabled and it is in the PostSample state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.CrossheadReturning">
+            <summary>
+            The crosshead is returning
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.BluehillClosing">
+            <summary>
+            Bluehill is closing
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.SampleClosed">
+            <summary>
+            The sample is opened
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState.SecurityLogInRequest">
+            <summary>
+            Security is enabled but there is no user logged in. Bluehill is prompting for a user to log in.
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumCustomParamIDs">
+            <summary>
+            This class of enums is used to account for parameters that don't have IDs, and are built using the Selected ID (Column ID) format.
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripCommand">
+            <summary>
+            Enumeration for controlling the Grips
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripCommand.NoChange">
+            <summary>
+            No change to current grip state
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripCommand.Open">
+            <summary>
+            Open the grip
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumGripCommand.RequestClose">
+            <summary>
+            Request to close the grip
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult">
+            <summary>
+            Enum listing the different messages that can be gotten from Bluehill
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.None">
+            <summary>
+            None was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Ok">
+            <summary>
+            OK was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Cancel">
+            <summary>
+            Cancel was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Abort">
+            <summary>
+            Abort was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Retry">
+            <summary>
+            Retry was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Ignore">
+            <summary>
+            Ignore was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.Yes">
+            <summary>
+            Yes was pressed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult.No">
+            <summary>
+            No was pressed
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID">
+            <summary>
+            An enumerated list of message IDs
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.UncommonMessageID">
+            <summary>
+            The message has an uncommon ID.  Please see the message for more information.
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SystemFileError">
+            <summary>
+            There is a system file error
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileCannotBeRead">
+            <summary>
+            The file cannot be read
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileContainsUnsupportedFeatures">
+            <summary>
+            The file contains unsupported features
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileDoesNotExist">
+            <summary>
+            The file does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.PathDoesNotExist">
+            <summary>
+            The path does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileCannotBeRead">
+            <summary>
+            The referend file cannot be read
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileDoesNotExist">
+            <summary>
+            The referenced file does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFilePathDoesNotExist">
+            <summary>
+            The referenced file path does not exist
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileIsReadOnly">
+            <summary>
+            The referenced file is read only and cannot be written to
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileInvalidFilename">
+            <summary>
+            The referenced file has an invalid file name
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileUnknownError">
+            <summary>
+            There is an unknown error with the referenced file
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileNotSpecified">
+            <summary>
+            The referenced file is not specified
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.TestTypeNotBought">
+            <summary>
+            The test type has not been purchased.  Please contact Instron.
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ErrorReadingMethodFile">
+            <summary>
+            There has been an error reading the method
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ErrorSavingMethodFile">
+            <summary>
+            There has been an error saving the method
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DriveNotFound">
+            <summary>
+            The drive is not found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DriveNotReady">
+            <summary>
+            The drive is not ready
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileIsReadOnly">
+            <summary>
+            The file is read only and cannot be written to
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.InsufficientSpace">
+            <summary>
+            There is insufficient space on the drive
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.InvalidFilename">
+            <summary>
+            The file name is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReferencedFileCannotBeSaved">
+            <summary>
+            A referenced file cannot be saved
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileNameTooLong">
+            <summary>
+            File name is too long
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FileNameTooShort">
+            <summary>
+            File name is too short
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SaveReportTemplate">
+            <summary>
+            Save the report template
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SaveSample">
+            <summary>
+            Save the sample
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SaveTestParametersToMethod">
+            <summary>
+            Save the test parameters to the method
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.OverwritePromptError">
+            <summary>
+            Overwriting the prompt has caused an error
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CloseFileError">
+            <summary>
+            There has been an error closing a file
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.PersistenceError">
+            <summary>
+            There has been a persistence error
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.NewSampleWithCurrentMethod">
+            <summary>
+            Create a new sample with the current method
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.MaxSpecimensTested">
+            <summary>
+            The maximum number of specimens has been tested
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SaveFileError">
+            <summary>
+            There was an error in saving the file
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DemoFileNoMoreSpecimens">
+            <summary>
+            The demo file doesn't contain any more specimens
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SecurityInfoNotFound">
+            <summary>
+            Security information is not found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DeleteSpecimenDataFailed">
+            <summary>
+            Deleting the specimen data has failed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DecimalPlacesOutOfRange">
+            <summary>
+            The decimal places is out of range
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ValueOutOfRange">
+            <summary>
+             The value is out of range
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.InvalidValueType">
+            <summary>
+            The value type is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.InvalidTubularDimension">
+            <summary>
+            The tubular dimensions are invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SpanError">
+            <summary>
+            There is an error in the span
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CanNotEnableBounds">
+            <summary>
+            The bounds cannot be enabled
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SystemBoundsError">
+            <summary>
+            There is an error in a system bounds
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.IncompatibleBounds">
+            <summary>
+            The bounds are incompatible
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ReportSystemError">
+            <summary>
+            There was an error in the report system
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ErrorOpeningReferencedReportTemplate">
+            <summary>
+            There was an error opening the referenced report template
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.WarningDeleteSpecimen">
+            <summary>
+            Delete specimen warning
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.WarningUndoTest">
+            <summary>
+            Undo test warning
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.RecoverFile">
+            <summary>
+            Try to recover the file
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.RecoverFileFailed">
+            <summary>
+            Recover file has failed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.IncompatibleOptions">
+            <summary>
+            The options are incompatible
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ValueReadOnly">
+            <summary>
+            The value is read only and cannot be changed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CameraNotReady">
+            <summary>
+            The camera is not ready
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ExpressionEditor">
+            <summary>
+            The expression editor
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ExpressionValidationError">
+            <summary>
+            An expression validation has failed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToPhysicalMeasurement">
+            <summary>
+            The test can't start due to a physical measurement
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToVirtualMeasurement">
+            <summary>
+            The test can't start due to a virtual measurement
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToCompositeStrainMeasurement">
+            <summary>
+            The test can't start due to composite strain measurement
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToCorrectedPositionMeasurement">
+            <summary>
+            The test can't start due to the corrected position measurement
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ComplianceFile_MeasurementsNotFound">
+            <summary>
+            The compliance file measurements are not found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ComplianceFile_DataNotFound">
+            <summary>
+            The Compliance file data isn't found
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToMeasurementOutOfRange">
+            <summary>
+            Measurement out of range is causing the test not to start
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestDueToConsoleInterlocks">
+            <summary>
+            Interlocks are preventing the test from starting
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.OkTOStartTestDueToConsoleInterlocks">
+            <summary>
+            It is OK to start the test due to interlocks
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ResistorCodeFormatInvalid">
+            <summary>
+            The resistor code format is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SerialIDInvalid">
+            <summary>
+            The Serial ID is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.FindError">
+            <summary>
+            There is an error in a find function
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.TransducerNameInvalid">
+            <summary>
+            The transducer name is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ProfileErrors">
+            <summary>
+            There are errors in the profile
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestStartTestEvent">
+            <summary>
+            The test cannot be started
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.CannotStartTestNotSupported">
+            <summary>
+            The test cannot be started
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.VirtualMeasurementTypeChangedWarning">
+            <summary>
+            The virtual measurement type has been changed
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ControlModeSelectionRejected">
+            <summary>
+            The control mode selection has been rejected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.MeasurementNameInvalid">
+            <summary>
+            The measurement name is invalid
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.SetStrainSourceWarning">
+            <summary>
+            The strain source has been set
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.InterruptionInCommunication">
+            <summary>
+            Bluehill cannot continue due to a watchdog error.
+            The corresponding event log message is WRN_WFE_WATCH_DOG (0x10000083):
+            "System error: An interruption in the system communication occurred. Restart the software."
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DbFileOpenRequestError">
+            <summary>
+            A file cannot be opened from a Bluehill Central database
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.DbFileSaveRequestError">
+            <summary>
+            A file cannot be saved to a Bluehill Central database
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ServerDisconnected">
+            <summary>
+            The Bluehill Central server disconnected
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID.ServerError">
+            <summary>
+            The Bluehill Central server encountered an error
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsBool">
+            <summary>
+            An enumerated list of boolean parameters
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsBool.SpecimenExcludedState">
+            <summary>
+            The specimen excluded state
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDimension">
+            <summary>
+            An enumerated list of dimension parameters
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList">
+            <summary>
+            An enumerated list of list parameters
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsString">
+            <summary>
+            An enumerated list of string parameters
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable">
+            <summary>
+            An enumerated list of results and statistics table options
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable.ResultsOnly">
+            <summary>
+            Only the results table
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable.StatisticsOnly">
+            <summary>
+            Only the statistics table
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable.ResultsAndStatistics">
+            <summary>
+            Both of the results and statistics tables
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Enums.EnumUnits">
+            <summary>
+            An enumerated list of units
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillEventLogArgs">
+            <summary>
+            Event arguments included when an event is raised in the Bluehill Event log
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillEventLogArgs.StatusCode">
+            <summary>
+            The code number for the message
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillEventLogArgs.Message">
+            <summary>
+            The message
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillEventLogArgs.Handled">
+            <summary>
+            Is the event message handled
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillEventLogArgs.#ctor(System.Int32,System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="statusCode"></param>
+            <param name="message"></param>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs">
+            <summary>
+            Event arguments provided when a Bluehill Message is raised
+            allowing the API client to answer the message
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs.MessageId">
+            <summary>
+            The message ID
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs.Prompt">
+            <summary>
+            The message
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs.DefaultResponse">
+            <summary>
+            The default response for this dialog
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs.Result">
+            <summary>
+            Result passed back to Bluehill
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillMessageEventArgs.#ctor(Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID,System.String,Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="messageId"></param>
+            <param name="prompt"></param>
+            <param name="defaultResponse"></param>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault">
+            <summary>
+            A bluehill service fault object that stores an error, a message, and an exception
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.APIError">
+            <summary>
+            Get/Set the API Error
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.Message">
+            <summary>
+            Get/Set the Message
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.InnerExceptionMessage">
+            <summary>
+            Get/Set the inner exception
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.#ctor(System.String)">
+            <summary>
+            Create an object with a message to store
+            </summary>
+            <param name="message">the message</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.#ctor(System.Exception,System.String)">
+            <summary>
+            Create an object with an exception and message to store
+            </summary>
+            <param name="innerException">the exception</param>
+            <param name="message">the message</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.#ctor(Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors,System.String)">
+            <summary>
+            Create an object with an EnumAPIError and message
+            </summary>
+            <param name="result"></param>
+            <param name="message"></param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillServiceFault.#ctor(Instron.Bluehill.API.BluehillAPI.Enums.EnumAPIErrors,System.Exception,System.String)">
+            <summary>
+            Create an object with an EnumAPIError, an exception, and a message
+            </summary>
+            <param name="result"></param>
+            <param name="innerException"></param>
+            <param name="message"></param>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1">
+            <summary>
+            Provides common connection helper functions to facilitate the communication between 
+            the API Client and Bluehill
+            </summary>
+            <typeparam name="T"></typeparam>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1._channelFactory">
+            <summary>
+            The channel factory that allows us to connect to the API
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1._apiService">
+            <summary>
+            Reference to the service, so we can make sure the client is unsubscribed
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1._messageArrived">
+            <summary>
+            Event delegate for the message box requested
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1._eventArrived">
+            <summary>
+            Event delegate for the event log
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.UserClosedBluehill">
+            <summary>
+            Event that the user has closed BH
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.BHStateChanged">
+            <summary>
+            Event that there was a Bluehill state change
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.BHEventLogEvent">
+            <summary>
+            Event that BH raised the event log
+            </summary>
+        </member>
+        <member name="E:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.BHMessageEvent">
+            <summary>
+            Event for a Bluehill dialog message
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.IsBluehillActive">
+            <summary>
+            Checks if there is a running Bluehill Process
+            </summary>
+            <returns>True if it finds the process</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.GetAPIService(System.Int32)">
+            <summary>
+            Wait for the API Service to be available and connect to it
+            </summary>
+            <param name="timeoutInSeconds">The timeout in seconds for the connection to be established.</param>
+            <returns></returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.CloseConnection">
+            <summary>
+            Close the connection to the Bluehill API service
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.LaunchBluehill(System.String)">
+            <summary>
+            Launches a new Bluehill process
+            </summary>
+            <param name="bhPath">the path to Bluehill.  If it is null, or not supplied, it will launch Bluehill from the installed location</param>
+            <returns>The created Bluehill process</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.EstablishConnection(Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback,System.Int32)">
+            <summary>
+            Establishes the Connection to Bluehill
+            </summary>
+            <param name="callback">The callback channel. Cannot be null</param>
+            <param name="timeoutInSeconds">The timeout in seconds for the connection to be established. Default of 30 seconds. Must be greater than 0 or default is used.</param>
+            <returns>The instance to the Bluehill API</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.EstablishConnection(System.Int32)">
+            <summary>
+            Establishes the Connection to Bluehill
+            This overload will create it's own callback and the user can just subscribe to the events
+            </summary>
+            <param name="timeoutInSeconds">The timeout in seconds for the connection to be established. Default of 30 seconds. Must be greater than 0 or default is used.</param>
+            <returns>The instance to the Bluehill API</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Dispose">
+            <summary>
+            Unsubscribe, close the connection and clean up this helper
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Subscribe">
+            <summary>
+            Subscribe for callbacks
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.GetServiceName">
+            <summary>
+            Gets the service name for the API
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Instron#Bluehill#API#BluehillAPI#Interfaces#ICallback#OnStateChanged(Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState)">
+            <summary>
+            It is important that we use BeginInvoke here.  This will then fire this event asynchronously, allowing the initial process
+            from BHU to be completed and this allows the client to make calls back into the API from this event without getting deadlocked. 
+            </summary>
+            <param name="state"></param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Instron#Bluehill#API#BluehillAPI#Interfaces#ICallback#OnBluehillClosing">
+            <summary>
+            If the user closes BH, we need to clean up the channels.
+            Use BeginInvoke for the same reasons above
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Instron#Bluehill#API#BluehillAPI#Interfaces#ICallback#OnBluehillDialog(Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID,System.String,Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult)">
+            <summary>
+            Handle a Bluehill dialog message
+            We need a response back from the client to process this, use Invoke
+            </summary>
+            <param name="messageID"></param>
+            <param name="prompt"></param>
+            <param name="defaultResponse"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ConnectionHelperBase`1.Instron#Bluehill#API#BluehillAPI#Interfaces#ICallback#OnStatusLogEvent(System.Int32,System.String)">
+            <summary>
+            Handle a status log eveny
+            We need a response back from the client to process this, use Invoke
+            </summary>
+            <param name="statusCode"></param>
+            <param name="statusMessage"></param>
+            <returns></returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.Constants">
+            <summary>
+            Constants used by the API
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_REGISTRY_KEY32">
+            <summary>
+            Constant to get the installation directory from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_CONFIG_REGISTRY_KEY32">
+            <summary>
+            Constant to get the config directory from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_INSTALL_DIR_KEY">
+            <summary>
+            Add-on string to get the install directory from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_SAMPLE_DIR_KEY">
+            <summary>
+            Add-on string to get the sample directory from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_TEMPLATE_DIR_KEY">
+            <summary>
+            Add-on string to get the template directory from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BHU_SOFTWARE_VERSION_KEY">
+            <summary>
+            Add-on string to get the software version from the registry
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.ServiceName">
+            <summary>
+            The name of the Service for Clients to connect
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.AutomationServiceName">
+            <summary>
+            The name of the Service for the Instron Automation Client
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.AutomationCallbackServiceName">
+            <summary>
+            The name of the Service for the Instron Automation Client
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.WCFAddress">
+            <summary>
+            The address for the WCF API
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.WCFRemoteAddress">
+            <summary>
+            The address for the WCF Remote API
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.APIPipeName">
+            <summary>
+            The pipe name used by the api service to tell the client (with an instance of APIConnectionHelper)
+              that it is ready for business
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.APIReadyString">
+            <summary>
+            API Ready string
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BLUEHILL_PROCESS_NAME">
+            <summary>
+            BH Processs
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.Constants.BLUEHILL_API_BINDING_TYPE">
+            <summary>
+            Registry key for selecting the API binding type
+            </summary>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.APIConnectionHelper">
+            <summary>
+            This class allows the Client to connect to Bluehill. It can launch a Bluehill process,
+             and it also searches the processes for a running Bluehill instance.
+            Please note: This class is in Bluehill, but all API Clients will use it to connect to Bluehill.
+            Even though there aren't any references, it is being used.
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.APIConnectionHelper.CloseConnection">
+            <summary>
+            Close the connection to the Bluehill API service
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.APIConnectionHelper.Dispose">
+            <summary>
+            Unsubscribe, close the connection and clean up this helper
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.APIConnectionHelper.Subscribe">
+            <summary>
+            Subscribe for callbacks
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.APIConnectionHelper.GetServiceName">
+            <summary>
+            Get the service name
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillLauncher">
+            <summary>
+            This class handles Launching Bluehill. It creates the new process
+             by looking up the registry values for Bluehill.
+            </summary>
+        </member>
+        <member name="F:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillLauncher._bluehillPath">
+            <summary>
+            The path to the bluehill process executable
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillLauncher.#ctor">
+            <summary>
+            Constructor
+            Sets up the Bluthill path based on the install directory in the registry
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillLauncher.LaunchBluehill">
+            <summary>
+            Launches the Bluehill process from the path found in the registry
+            </summary>
+            <returns>The process instance</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.BluehillLauncher.LaunchBluehill(System.String)">
+            <summary>
+            Launches Bluehill from a specified path
+            </summary>
+            <param name="bluehillPath">The path to the Bluehill exe</param>
+            <returns>The process instance</returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo">
+            <summary>
+            A class containing a name and current unit for a measurement (aka channel)
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo.MeasurementName">
+            <summary>
+            Get the name of the measurement
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo.CurrentUnit">
+            <summary>
+            Get the current unit
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo.ChannelID">
+            <summary>
+            Get the physical channel/slot
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo.MeasurementType">
+            <summary>
+            Measurement type to identify some standard Bluehill measurements
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.MeasurementInfo.#ctor(System.String,Instron.Bluehill.API.BluehillAPI.Enums.EnumUnits,System.Int32,Instron.Bluehill.API.BluehillAPI.Enums.EnumStandardMeasurements)">
+            <summary>
+            Create a new measurement info object
+            </summary>
+            <param name="measurementName">the name of the measurement</param>
+            <param name="currentUnit">the current unit</param>
+            <param name="channelID">the physical channel/slot</param>
+            <param name="measurementType">additional measurement identification</param>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo">
+            <summary>
+            A class containing the index and display name of an item in a parameter list
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo.Index">
+            <summary>
+            Get the index of the item
+            </summary>
+            <remarks>This isn't always the same as the index in the parameter list!</remarks>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo.DisplayName">
+            <summary>
+            Get the display name of the item
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo.#ctor(System.Int32,System.String)">
+            <summary>
+            Create a new parameter list item object
+            </summary>
+            <param name="index">the item's index</param>
+            <param name="displayName">the display name</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo.ToString">
+            <summary>
+            Return the object information as a set
+            </summary>
+            <returns>{ Index, DisplayName }</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListItemInfo.GetHashCode">
+            <summary>
+            Get the object's Hash Code
+            </summary>
+            <returns>the hash code</returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo">
+            <summary>
+            A class containing the value (int or long) and the display name of an item in a parameter list
+            This data contract is backwards compatible with ParameterListItemInfo.  In the future if we need to support
+            Long enumerated types, we can replace the API calls to send ParameterListLongItemInfo and still be backwards compatible with
+            existing API clients compiled agains the orginal data type.
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.Index">
+            <summary>
+            Get the index of the item
+            </summary>
+            <remarks>This isn't always the same as the index in the parameter list!</remarks>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.DisplayName">
+            <summary>
+            Get the display name of the item
+            </summary>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.HiWord">
+            <summary>
+            Returns the index as a long
+            </summary>
+            <remarks>This can be used when asking for data list parameters with long values</remarks>
+        </member>
+        <member name="P:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.LongIndex">
+            <summary>
+            Returns the index as a long
+            </summary>
+            <remarks>This can be used when asking for data list parameters with long values</remarks>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.#ctor(System.Int32,System.String,System.Int32)">
+            <summary>
+            Create a new parameter list item object
+            </summary>
+            <param name="index">the item's index</param>
+            <param name="displayName">the display name</param>
+            <param name="hiWord">the items's index as a long</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.ToString">
+            <summary>
+            Return the object information as a set
+            </summary>
+            <returns>{ Index, DisplayName }</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Helpers.ParameterListLongItemInfo.GetHashCode">
+            <summary>
+            Get the object's Hash Code
+            </summary>
+            <returns>the hash code</returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService">
+            <summary>
+            This interface allows clients to use Bluehill's WCF API service.
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.Subscribe">
+            <summary>
+            Subscribe to Callbacks from this service.  If the client subscribes for callbacks,
+             Bluehill will be able to send messages directly to the client.
+            </summary>
+            <remarks>This method is Synchronous</remarks>
+            <returns>True if subscription was successful</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.Unsubscribe">
+            <summary>
+            Unsubscribe from Callbacks from this service.  Remove the client from the collection
+             of clients that Bluehill could send messages to.
+            </summary>
+            <remarks>This method is Synchronous</remarks>
+            <returns>True if unsubscribe was successful</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.CreateSample(System.String)">
+            <summary>
+            Creates a new sample using the specified method file.
+            </summary>
+            <param name="methodFile">The full path of the method file (includes method name)</param>
+            <remarks>
+            This method is Asynchronous.
+            In order to save the new sample, use the SaveSample method after the sample has been created.
+            </remarks>
+            <returns>An asynchronous task that stores whether the sample was created (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.ContinueSample(System.String)">
+            <summary>
+            Continue the specified sample.
+            </summary>
+            <param name="sampleFile">The full path of the sample file (includes sample name)</param>
+            <remarks>This method is Asynchronous</remarks>
+            <returns>An asynchronous task that stores whether the sample was continued (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.StartTest">
+            <summary>
+            Start the test.
+            </summary>
+            <remarks>A sample must be opened, and must be ReadyToStartTest, in order to start a test</remarks>
+            <returns>An asynchronous task that stores whether the test was started (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetResultsAndStatisticsTableData(System.Int32,Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable)">
+            <summary>
+            Get the data in the Results and/or Statistics table.
+            </summary>
+            <param name="tableNumber">The Results/Statistics table to get (1 or 2)</param>
+            <param name="tableType">The table to get the data from</param>
+            <returns>An asynchronous task that stores the table data in a 2D array</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetUnformattedResultsAndStatisticsTableData(System.Int32,Instron.Bluehill.API.BluehillAPI.Enums.EnumResultsAndStatisticsTable)">
+            <summary>
+            Get unformatted data in the Results and/or Statistics table.
+            </summary>
+            <param name="tableNumber">The Results/Statistics table to get (1 or 2)</param>
+            <param name="tableType">The table to get the data from</param>
+            <returns>An asynchronous task that stores the table data in a 2D array</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.ReturnCrosshead">
+            <summary>
+            Return the Crosshead to 0 displacement.
+            </summary>
+            <returns>An asynchronous task that stores whether the command started successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.CloseSample">
+            <summary>
+            Close the sample.
+            </summary>
+            <remarks>A sample must be opened for this to work sucessfully</remarks>
+            <returns>An asynchrnous task that stores whether the command started successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.CloseBluehill">
+            <summary>
+            Close Bluehill.
+            </summary>
+            <remarks>On Bluehill close, there may be messages that are sent that need to be replied to before completing closing</remarks>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.FinishSample">
+            <summary>
+            Finish the sample.
+            </summary>
+            <remarks>
+            A sample must be opened for this to work successfully.
+            A message will be sent by Bluehill and needs to be answered.
+            </remarks>
+            <returns>An asynchronous task that stores whether the sample was finished (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SaveSample(System.String)">
+            <summary>
+            Save the sample.
+            </summary>
+            <remarks>A sample must be opened for this to work successfully</remarks>
+            <param name="filePath">The full file path to save the sample to</param>
+            <returns>An asynchronous task that stores whether the sample was saved (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.WaitForBluehillState(Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState,System.Int32)">
+            <summary>
+            Wait for Bluehill to reach a specific state in the specified timeout.
+            </summary>
+            <remarks>If Bluehill is currently in the desired state, this method will return immediately.</remarks>
+            <param name="desiredState">The desired state for Bluehill to reach before the timeout</param>
+            <param name="timeOutInSeconds">The amount of time in seconds that the method will wait before returning TimeoutExceeded error code. Pass in -1 to wait indefinitely.</param>
+            <returns>An asynchronous task that stores whether the desired state was reached before the timeout (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetMeasurementData(System.String,Instron.Bluehill.API.BluehillAPI.Enums.EnumUnits)">
+            <summary>
+            Get the data for the specified measurement in the specified unit.
+            </summary>
+            <param name="measurementName">The name of the measurement device</param>
+            <param name="unit">The desired unit</param>
+            <remarks>
+            This method is Asynchronous.
+            To get the list of measurement names and their units, call <see cref="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetAvailableMeasurementsInfo"/>
+            </remarks>
+            <returns>An asynchronous task that stores the measurement data in the specified unit (if NoError) or -999 if an error occurred</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.BalanceMeasurement(System.String)">
+            <summary>
+            Balance the specified measurement
+            </summary>
+            <param name="measurementName">The name of the measurement</param>
+            <remarks>
+            This method is Asynchronous.
+            To get a list of measurements that can be balanced, call <see cref="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetAvailablePhysicalMeasurementsInfo"/>
+            </remarks>
+            <returns>Whether the command was sent successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.RecalculateAll(System.Int32)">
+            <summary>
+            Recalculate results for all specimens
+            </summary>
+            <remarks>
+            This method is Asynchronous.
+            </remarks>
+            <param name="timeoutInSeconds">The amount of time in seconds that the method will wait before returning TimeoutExceeded error code. Pass in -1 to wait indefinitely.</param>
+            <returns>Whether the command was sent successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SetParameterBool(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsBool,System.Int32,System.Boolean)">
+            <summary>
+            Set a boolean parameter.
+            </summary>
+            <param name="parameterID">The boolean parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="value">The desired value</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>Whether the set was successful (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SetParameterDimension(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDimension,System.Int32,Instron.Bluehill.API.BluehillAPI.Enums.EnumUnits,System.Double)">
+            <summary>
+            Set a dimension parameter.
+            </summary>
+            <param name="parameterID">The dimension parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="units">The units for the value specified</param>
+            <param name="value">The value to set</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>Whether the set was successful (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SetParameterListSelectedValue(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList,System.Int32,System.Int32)">
+            <summary>
+            Set a list parameter's selected value.
+            </summary>
+            <param name="parameterID">The list parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="value">The value to set (the index of the item in the list)</param>
+            <remarks>
+            This method is Synchronous.
+            To get available list items, call <see cref="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterListItems(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList)"/>
+            </remarks>
+            <returns>Whether the set was successful (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SetParameterString(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsString,System.Int32,System.String)">
+            <summary>
+            Set a string parameter.
+            </summary>
+            <param name="parameterID">The string parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="value">The value to set</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>Whether the set was successful (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.SetParameterDateTime(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDateTime,System.Int32,System.Nullable{System.DateTime})">
+            <summary>
+            Set a datetime parameter.
+            </summary>
+            <param name="parameterID">The string parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="value">The value to set</param>
+            <remarks>This method is synchronous</remarks>
+            <returns>Whether the set was successful (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterBoolAttribute(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsBool,Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute)">
+            <summary>
+            Returns an Attribute for the identified boolean parameter.
+            </summary>
+            <param name="parameterID">The parameter ID for a boolean parameter</param>
+            <param name="attribute">The attribute to be returned for the given parameter</param>
+            <remarks>This method is Synchronous and throws an exception if the parameter is not found.</remarks>
+            <returns>The attribute for the given parameter ID</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterDimensionAttribute(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDimension,Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute)">
+            <summary>
+            Returns an Attribute for the identified Dimension parameter.
+            </summary>
+            <param name="parameterID">The parameter ID for a dimension parameter</param>
+            <param name="attribute">The attribute to be returned for the given parameter</param>
+            <remarks>This method is Synchronous and throws an exception if the parameter is not found.</remarks>
+            <returns>The attribute for the given parameter ID</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterListAttribute(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList,Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute)">
+            <summary>
+            Returns an Attribute for the identified list parameter.
+            </summary>
+            <param name="parameterID">The parameter ID for a list parameter</param>
+            <param name="attribute">The attribute to be returned for the given parameter</param>
+            <remarks>This method is Synchronous and throws an exception if the parameter is not found.</remarks>
+            <returns>The attribute for the given parameter ID</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterStringAttribute(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsString,Instron.Bluehill.API.BluehillAPI.Enums.EnumParamAttribute)">
+            <summary>
+            Returns an Attribute for the identified string parameter.
+            </summary>
+            <param name="parameterID">The parameter ID for a string parameter</param>
+            <param name="attribute">The attribute to be returned for the given parameter</param>
+            <remarks>This method is Synchronous and throws an exception if the parameter is not found.</remarks>
+            <returns>The attribute for the given parameter ID</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetAvailableMeasurementsInfo">
+            <summary>
+            Get a list of available Measurements and their information.
+            </summary>
+            <remarks>This method is Synchronous</remarks>
+            <returns>A list of measurements and their information.</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetAvailablePhysicalMeasurementsInfo">
+            <summary>
+            Get a list of available Measurements that can be balanced and their information.
+            </summary>
+            <remarks>This method is Synchronous</remarks>
+            <returns>A list of measurements that can be balanced and their information.</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterBool(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsBool,System.Int32)">
+            <summary>
+            Get a boolean parameter value.
+            </summary>
+            <param name="parameterID">The boolean parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>The state of the boolean parameter</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterDimension(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDimension,System.Int32,Instron.Bluehill.API.BluehillAPI.Enums.EnumUnits)">
+            <summary>
+            Get a dimension parameter value.
+            </summary>
+            <param name="parameterID">The dimension parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <param name="units">The desired unit</param>
+            <returns>The value of the dimension parameter</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterListSelectedItem(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList,System.Int32)">
+            <summary>
+            Get a list parameter's selected item.
+            </summary>
+            <param name="parameterID">The list parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>The list parameter's selected item information</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterString(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsString,System.Int32)">
+            <summary>
+            Get a string parameter value.
+            </summary>
+            <param name="parameterID">The string parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>The value of the string parameter</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterDateTime(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsDateTime,System.Int32)">
+            <summary>
+            Get a date time parameter value
+            </summary>
+            <param name="parameterID">The date time parameter ID</param>
+            <param name="specimenIndex">The specimen index (1-based)</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>The value of the datetime parameter</returns>
+            <returns></returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetParameterListItems(Instron.Bluehill.API.BluehillAPI.Enums.EnumParamsList)">
+            <summary>
+            Get a list parameter's items.
+            </summary>
+            <param name="parameterID">The list parameter ID</param>
+            <remarks>This method is Synchronous</remarks>
+            <returns>The list parameter's items</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.StopTest">
+            <summary>
+            Stop the test, or stop the moving crosshead
+            </summary>
+            <returns>Whether the command was sent successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.ResetGaugeLength">
+            <summary>
+            Reset the Gauge Length to 0
+            </summary>
+            <returns>Whether the command was sent successfully (NoError) or not (an error code)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetSpecimenUnderTest">
+            <summary>
+            Get the specimen index that will be tested next.
+            </summary>
+            <remarks>A sample must be opened for this to work correctly.</remarks>
+            <returns>The specimen index (1-based)</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetNumberOfTestedSpecimens">
+            <summary>
+            Get the number of tested specimens.
+            </summary>
+            <remarks>A sample must be opened for this to work correctly.</remarks>
+            <returns>The number of tested specimens</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetCurrentState">
+            <summary>
+            Get the current Bluehill State.
+            </summary>
+            <returns>The current Bluehill State</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetTestEndCondition(System.Int32)">
+            <summary>
+            Gets the test end condition for the specified specimen
+            </summary>
+            <param name="specimenIndex">The specimen index to get the test end condition</param>
+            <remarks>
+            A sample must be opened for this to work correctly.  
+            If the test ended prematurely, this doesn't return why it failed, only that it failed.
+            </remarks>
+            <returns>
+            True if the test ended based on one of the End Of Test conditions.
+            False if the test ended prematurely (e.g., limits, stop button, e-stop, etc.)
+            </returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.NextPromptedTestState">
+            <summary>
+            Navigate to the next prompted test state.
+            </summary>
+            <remarks>
+            Prompted Test must be enabled for this to work correctly.
+            If Prompted Test is disabled, an exception will be thrown.
+            </remarks>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.PreviousPromptedTestState">
+            <summary>
+            Navigate to the previous prompted test state.
+            </summary>
+            <remarks>
+            Prompted Test must be enabled for this to work correctly.
+            If Prompted Test is disabled, an exception will be thrown.
+            </remarks>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.AddSpecimen(System.Int32)">
+            <summary>
+            Add a specimen.
+            </summary>
+            <param name="count">the number of specimens to add</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.DeleteSpecimen(System.Int32,System.Int32)">
+            <summary>
+            Delete the specified specimen.
+            </summary>
+            <param name="startIndex">the starting index of the specimens to delete</param>
+            <param name="count">the number of the specimens to delete</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetActivityLockedState">
+            <summary>
+            Get if the software activity is currently in the locked state
+            </summary>
+            <returns>True if the locked status is set</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetSecurityEnabledState">
+            <summary>
+            Get the security enabled state
+            </summary>
+            <returns>true if security is enabled</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetCurrentUser">
+            <summary>
+            Get the name of the currently logged in user
+            </summary>
+            <returns>the user name, or an empty string if no user is logged in</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.IBluehillAPIService.GetShowExcludedSpecimens">
+            <summary>
+            Get the Show Excluded Specimens setting
+            </summary>
+            <returns>true if Show Excluded Specimens is enabled</returns>
+        </member>
+        <member name="T:Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback">
+            <summary>
+            Callback methods that the client should implement in order to receive messages from Bluehill's API Service.
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback.OnStateChanged(Instron.Bluehill.API.BluehillAPI.Enums.EnumBluehillState)">
+            <summary>
+            Notifies clients that the current state has changed.
+            </summary>
+            <param name="state">The new state</param>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback.OnBluehillClosing">
+            <summary>
+            Notifies clients when Bluehill is shutting down
+            </summary>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback.OnBluehillDialog(Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageID,System.String,Instron.Bluehill.API.BluehillAPI.Enums.EnumMessageDiagResult)">
+            <summary>
+            Notifies clients of a Bluehill Dialog being shown.
+            </summary>
+            <param name="messageID">The enumerated ID of the message</param>
+            <param name="prompt">The prompt of the message box</param>
+            <param name="defaultResponse">The default response</param>
+            <returns>The dialog result from the user in response to this message</returns>
+        </member>
+        <member name="M:Instron.Bluehill.API.BluehillAPI.Interfaces.ICallback.OnStatusLogEvent(System.Int32,System.String)">
+            <summary>
+            Notifies the clients of a Status Log message
+            </summary>
+            <param name="statusCode">the code of the status message</param>
+            <param name="statusMessage">the text of the status message</param>
+            <returns>The result from the client in response to this message (True to dismiss the Status Log, False to leave it open)</returns>
+        </member>
+    </members>
+</doc>
