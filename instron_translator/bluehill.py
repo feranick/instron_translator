@@ -64,9 +64,8 @@ def helper_source() -> bytes:
     return resources.files("instron_translator").joinpath("helper", "BluehillHelper.cs").read_bytes()
 
 
-def helper_exe() -> Path:
-    """Where the helper for this source and this Bluehill.API.dll is (built or not): a new instront or a new Bluehill
-    gets a new one."""
+def helper_key() -> str:
+    """The helper's identity: this source and this Bluehill.API.dll (a new instront or a new Bluehill: a new helper)."""
     dll = api_dir() / "Bluehill.API.dll"
     h = hashlib.sha256(helper_source())
     try:
@@ -74,7 +73,21 @@ def helper_exe() -> Path:
         h.update(f"{dll}|{st.st_size}|{int(st.st_mtime)}".encode())
     except OSError:
         h.update(str(dll).encode())
-    return config.home() / "helper" / h.hexdigest()[:12] / HELPER_NAME
+    return h.hexdigest()[:12]
+
+
+def installed_root() -> Path:
+    """Where the installer builds the helper for every account: <install>/helper, beside the bundled Python."""
+    return Path(sys.prefix).parent / "helper"
+
+
+def helper_exe(root: Path | None = None) -> Path:
+    """The helper for this source and DLL: under `root` if given; else the installer's if it built this one, else
+    this account's (~/instront/helper), built or not."""
+    if root is not None:
+        return Path(root) / helper_key() / HELPER_NAME
+    installed = installed_root() / helper_key() / HELPER_NAME
+    return installed if installed.exists() else config.home() / "helper" / helper_key() / HELPER_NAME
 
 
 def compile_command(src: Path, exe: Path, dll: Path, csc: Path | None = None) -> list[str]:
@@ -83,11 +96,14 @@ def compile_command(src: Path, exe: Path, dll: Path, csc: Path | None = None) ->
             f"/r:{dll}", str(src)]
 
 
-def build(force: bool = False) -> dict:
-    """Compile the helper (Windows, at the PC): {ok, exe, built, output}. Nothing to do when it is there."""
-    exe = helper_exe()
+def build(force: bool = False, root: Path | None = None) -> dict:
+    """Compile the helper (Windows, at the PC): {ok, exe, built, output}. Nothing to do when it is there. root: the
+    folder to build under (the installer: <install>/helper); default this account's."""
+    exe = helper_exe(root) if root is not None else helper_exe()
     if exe.exists() and not force:
         return {"ok": True, "exe": str(exe), "built": False}
+    if root is None and exe.parent.parent == installed_root():
+        exe = config.home() / "helper" / helper_key() / HELPER_NAME      # --force: this account's, not Program Files
     dll, csc = api_dir() / "Bluehill.API.dll", csc_path()
     if not dll.exists():
         return {"ok": False, "exe": str(exe), "errors": [f"Bluehill's API is not at {dll}: install Bluehill Universal, "

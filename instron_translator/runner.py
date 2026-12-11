@@ -106,6 +106,10 @@ def run(folder) -> dict:
                 break
             finally:
                 acquisition += time.time() - t
+        if state == "stopped":                  # every study STOP kept from running says so (none left without a result)
+            for name in order:
+                if not R.result(f, name):
+                    R.write_result(f, name, {"complete": False, "skipped": "STOP before it started"})
     except Refused as ex:
         state, error = "refused", str(ex)
     except Exception as ex:  # noqa: BLE001 - the request ends; the set-up is still put back

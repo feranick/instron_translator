@@ -9,6 +9,7 @@ What is decided, what is next, and what was found at the instrument (with the da
 - Runs end to end on the simulator (20 tests, the helper's C# compiled and run with mono); **not yet run at the PC**:
   the first session there is `TESTING.md` (phases 0, 1 and 4).
 - labt pin moved to 2026.12.10.21 for `lab_translator.bridge` (and the release's `client.yml@` with it).
+- 2026.12.11.3: the Windows installer (step 9; INSTALL.md); the setup builds the Bluehill helper at the PC.
 
 ## 1. The control surface
 
@@ -123,6 +124,9 @@ come with the kinds that set or move; phase 5 (the facility) with the installer.
 - **The vendor documents in the repository:** the API manual's notice reserves copying and disclosure to ITW's
   written permission, and Instron's example sources come with it. Fine in a private repository; if
   github.com/feranick/instron_translator is (or becomes) public, keep them out of it (a local `other/`, ignored).
-- The installer (step 9): from dsxt's or phnt's; it adds `instront helper build` and `winsetup bridge` (the bridge at
-  each log-in of the operator's account).
+- The installer (step 9): done in 2026.12.11.3 (INSTALL.md), not yet run at the PC. The first real setup comes from
+  the release workflow on the tag (with Tk), or `python3 installer/build_installer.py` on any computer with network
+  and NSIS (without Tk: no facility session window, single mode unaffected). Built here (2026-12-11) only with a
+  stand-in Python (python.org unreachable from that sandbox): the staging (every dependency has cp314 Windows
+  wheels, 79 MB) and the NSIS script compiled; the setup itself is first tried by the workflow.
 - The session window could host the bridge (as dsxt's does) so a facility session needs one window only.

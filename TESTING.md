@@ -7,9 +7,9 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 
 | | Do | Passed when |
 |---|---|---|
-| S1 | Python 3.14 (python.org, 64-bit is fine: the helper is the only x86 part); `git clone` the repository; in it `python installer/labt.py install` and `python -m pip install -e ".[mcp]"` | `instront --version` says 2026.12.11.2 |
+| S1 | `instront-setup-<version>.exe` from the release, as an administrator (INSTALL.md); or, from a clone, `python installer/labt.py install` and `python -m pip install -e ".[mcp]"` | `instront --version` says the version; with the setup, `install.log` says "the MCP server loads" and "the Bluehill helper: ... built" |
 | S2 | `python -m instron_translator.winsetup check` | "the MCP server loads"; Bluehill's API and the .NET compiler "found" |
-| S3 | `instront helper build` | `ok: true`, `built: true`, an `exe` under `~/instront/helper/` |
+| S3 | `instront helper build` | `ok: true`; the setup's helper (`C:\Program Files\instront\helper\...`, `built: false`) or, from a clone, one built under `~/instront/helper/` |
 | S4 | A person who knows the frame reads `instront profile show` (only `study_minutes_max` now), then `instront profile set reviewed true` | the runner no longer refuses "the profile was not reviewed" |
 
 ## Phase 1: reading only (Bluehill open, the frame idle)
@@ -19,7 +19,7 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 | R1 | Bluehill on its home screen. In a console in that session: `instront helper probe > probe_home.json` | `hello`, `status`, `read`, `units` | attached (`connected`), x86, `state` BluehillHome, the 5 channels and their units as Bluehill shows them, each value equal to Bluehill's display within its last digit; the unit names kept (P5) |
 | R2 | Open a saved sample with tested specimens (Test > Continue a sample). `instront helper probe --table 1 > probe_t1.json`, then `--table 2` | `results` | the tested count, the headings (`formatted[0]`) and 2-3 values per row equal to Bluehill's results table; the labels; table 2 present or the error it gives (P2) |
 | R3 | Close Bluehill, `instront helper probe`; reopen it, probe again | `status` | closed: "Bluehill is not running in this desktop session"; reopened: attached again, no restart of anything else (P3) |
-| R4 | `instront bridge` in a console of that session; in another console `instront bridge status`, `instront bridge ping`, `instront instrument` | heartbeat, round trip, status | alive; round trip under 0.5 s (P6); `instrument` the same as R1 |
+| R4 | Start > instront > instront bridge (or `instront bridge` in a console of that session); in another console `instront bridge status`, `instront bridge ping`, `instront instrument` | heartbeat, round trip, status | alive; round trip under 0.5 s (P6); `instrument` the same as R1 |
 | R5 | `instront run examples/studies.json`, then `instront study-status <id> --wait 30` | each study's result | `finished`; `force_10s` 11 readings, Force's mean near the display; `table1` as in R2 (or `not_possible` saying to open a sample, if none is open) |
 | R6 | During R5's 10 s read: `instront cancel <id>` | the end | `stopped` within a second, `restored: nothing (read only)` |
 | R7 | Over SSH from another computer, the account logged on at the PC: stop the console bridge (Ctrl+C), then `instront bridge start`, `instront bridge status`, `instront instrument` | status | the bridge alive in the desktop session, Bluehill reached from SSH (P4) |

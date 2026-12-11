@@ -90,11 +90,26 @@ def test_bluehill_closed_refuses_the_request():
 
 
 def test_stop_ends_it_at_once():
+    r = api.run_studies({"long": {"kind": "read", "seconds": 60}, "next": {"kind": "results"}}, wait_s=0, inline=True)
+    until(lambda: api.study_status(r["request"])["stage"] == "running")          # the read has started
+    assert api.cancel(r["request"], by="test")["ok"]
+    st = until(ended(r["request"]), timeout=5)
+    assert st["state"] == "stopped" and st["stopped_from"] == "test"
+    assert not st["results"]["long"]["complete"] and "STOP while reading" in st["results"]["long"]["stopped"]
+    assert st["results"]["next"] == {"complete": False, "skipped": "STOP before it started"}
+
+
+def test_stop_before_the_first_study_still_says_each_study_s_fate(monkeypatch):
+    """STOP while the request is still taking the instrument (2026-12-11, on a Mac: the KeyError 'long')."""
+    from instron_translator import instrument
+    slow = instrument.Instron.status
+    monkeypatch.setattr(instrument.Instron, "status", lambda self: (__import__("time").sleep(0.5), slow(self))[1])
     r = api.run_studies({"long": {"kind": "read", "seconds": 60}}, wait_s=0, inline=True)
     until(lambda: api.study_status(r["request"])["state"] == "running")
     assert api.cancel(r["request"], by="test")["ok"]
     st = until(ended(r["request"]), timeout=5)
-    assert st["state"] == "stopped" and st["stopped_from"] == "test" and not st["results"]["long"]["complete"]
+    assert st["state"] == "stopped" and st["results"]["long"] == {"complete": False,
+                                                                   "skipped": "STOP before it started"}
 
 
 def test_one_request_at_a_time():

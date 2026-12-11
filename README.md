@@ -14,7 +14,9 @@ crosshead, open samples or answer Bluehill's dialogs: those stay with the operat
 At the PC (TESTING.md, phase 0): `instront helper build` once, then `instront bridge` in the session where Bluehill
 runs (or `instront bridge start` from SSH, `instront bridge at-logon` for every log-in).
 
-## Install (development)
+## Install
+
+On the instrument PC: `instront-setup-<version>.exe` from the releases (INSTALL.md). For development:
 
 ```
 python installer/labt.py install
@@ -34,7 +36,8 @@ pytest -q tests                     # on the simulated instrument
 
 ## Documents
 
-`GUIDE.md` (how to build instront for the instrument), `planning.md` (what was found and decided), `TESTING.md`
+`INSTALL.md` (the installer, the bridge, a chat on the PC or over SSH, a facility PC), `GUIDE.md` (how to build
+instront for the instrument), `planning.md` (what was found and decided), `TESTING.md`
 (the tests at the instrument), `CHANGELOG.md`. The vendor's documents and the kit's probes: `other/`.
 
 Generated from labt's translator template (labt 2026.12.10.20); `copier update` brings its later changes.
