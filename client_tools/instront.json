@@ -1,7 +1,7 @@
 [
  {
   "name": "study_format",
-  "description": "The study format (the kinds, their keys and an example of each), this account's limits, which kinds need a\nperson's go-ahead, and instront's status. Optional kind (e.g. 'wait' or 'wait,move') returns only those\nkinds. Read it first.",
+  "description": "The study format (the kinds, their keys and an example of each), this account's limits, which kinds need a\nperson's go-ahead, and instront's status. Optional kind (e.g. 'read' or 'read,results') returns only those\nkinds. Read it first.",
   "inputSchema": {
    "properties": {
     "kind": {
@@ -34,7 +34,7 @@
  },
  {
   "name": "instrument",
-  "description": "The instrument now, read only: whether it can be reached, its state, and the request that holds it.",
+  "description": "The instrument now, read only: whether Bluehill can be reached, its state, whether a sample is open (and how\nmany specimens are tested), each channel's value and unit, Bluehill's recent dialogs, and the request that holds\nit.",
   "inputSchema": {
    "properties": {},
    "title": "instrumentArguments",

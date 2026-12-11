@@ -10,6 +10,12 @@
   instront jobs                               recent requests, who holds the instrument
   instront profile show | set KEY VALUE       the machine profile (a person's: limits, the go-ahead)
   instront session                            the facility session window (pairing, the request, STOP)
+  instront bridge [--sim]                     the bridge to Bluehill, in this console (in Bluehill's desktop session)
+  instront bridge start | at-logon | stop     ... started in Bluehill's session from anywhere (SSH too) | at each
+                                              log-in of this account | stopped (a scheduled task, "instront bridge")
+  instront bridge status | ping               the bridge's heartbeat | one round trip through it
+  instront helper build [--force]             compile the Bluehill helper (at the PC; .NET Framework's csc.exe)
+  instront helper probe [--table N] [--sim]   every read op once, straight through the helper, in this session
   instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
   instront admin init [--from DIR]            make the facility folder (an Administrator, once)
   instront admin-feed                         (internal) what `instront admin --ssh` reads over SSH
@@ -76,6 +82,49 @@ def cmd_profile(a):
     return _out(profile.load())
 
 
+TASK = "instront bridge"
+
+
+def _bridge_command() -> tuple[str, str]:
+    """The bridge's command for a scheduled task: pythonw beside this Python (no console window) if there is one."""
+    exe = Path(sys.executable)
+    w = exe.with_name("pythonw.exe")
+    return str(w if w.exists() else exe), "-m instron_translator.cli bridge"
+
+
+def cmd_bridge(a):
+    from . import bluehill, config
+    from lab_translator import winsetup as W
+    if a.action == "serve":
+        return bluehill.serve(sim=True if a.sim else None)
+    if a.action == "status":
+        hb = bluehill.BridgeLink().heartbeat()
+        return _out({"ok": hb["alive"], "folder": str(config.bridge_dir()), **hb})
+    if a.action == "ping":
+        t = __import__("time").time()
+        try:
+            bluehill.BridgeLink().call("hello", timeout_s=15)
+        except bluehill.BluehillError as ex:
+            return _out({"ok": False, "errors": [str(ex)]})
+        return _out({"ok": True, "round_trip_s": round(__import__("time").time() - t, 3)})
+    log = W.Log()
+    cmd, args = _bridge_command()
+    if a.action == "start":
+        ok = W.start_in_desktop(TASK, cmd, args, log=log, workdir=str(config.home()))
+    elif a.action == "at-logon":
+        ok = W.register_at_logon(TASK, cmd, args, log=log, workdir=str(config.home()), start=True)
+    else:
+        ok = W.remove_task(TASK, log=log)
+    return 0 if ok else 1
+
+
+def cmd_helper(a):
+    from . import bluehill
+    if a.action == "build":
+        return _out(bluehill.build(force=a.force))
+    return _out(bluehill.probe(table=a.table, sim=a.sim), ok=True)
+
+
 def cmd_run_request(a):
     from . import runner
     st = runner.run(Path(a.folder))
@@ -116,6 +165,15 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--from", dest="copy_from", help="init: the folder to copy (default this account's INSTRONT_HOME)")
+    p = sub.add_parser("bridge")
+    p.add_argument("action", nargs="?", default="serve",
+                   choices=["serve", "status", "ping", "start", "at-logon", "stop"])
+    p.add_argument("--sim", action="store_true", help="serve the simulated Bluehill")
+    p = sub.add_parser("helper")
+    p.add_argument("action", choices=["build", "probe"])
+    p.add_argument("--force", action="store_true", help="build: again, even if it is there")
+    p.add_argument("--table", type=int, default=0, help="probe: read this results table (1 or 2) too")
+    p.add_argument("--sim", action="store_true", help="probe: the simulated Bluehill")
     sub.add_parser("admin-feed")
     p = sub.add_parser("run-request")
     p.add_argument("folder")
@@ -130,6 +188,10 @@ def main(argv=None) -> int:
             return cmd_session(a)
         if a.cmd == "admin":
             return cmd_admin(a)
+        if a.cmd == "bridge":
+            return cmd_bridge(a)
+        if a.cmd == "helper":
+            return cmd_helper(a)
         if a.cmd == "admin-feed":
             return cmd_admin_feed(a)
         if a.cmd == "run-request":

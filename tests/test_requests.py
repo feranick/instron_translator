@@ -1,10 +1,10 @@
-"""A request from start to end on the simulator: validation, the runner, the go-ahead, STOP, one at a time."""
+"""A request from start to end on the simulator: validation, the runner, each kind, STOP, one at a time."""
 import json
 from pathlib import Path
 
 from lab_translator.lock import InstrumentLock
 
-from instron_translator import api, cli, config
+from instron_translator import api, bluehill, cli, config
 from conftest import until
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "studies.json"
@@ -15,55 +15,82 @@ def ended(req):
         api.study_status(req))
 
 
-def asked(req):
-    return lambda: api.study_status(req).get("awaiting_confirmation")
+def run(studies, timeout=20):
+    r = api.run_studies(studies, wait_s=0, inline=True)
+    assert r["ok"] and r["started"], r
+    return until(ended(r["request"]), timeout=timeout)
 
 
 def test_validation_says_the_fix():
     assert api.validate_request(json.loads(EXAMPLES.read_text()))["ok"]
-    v = api.validate_request({"a": {"kind": "wait", "seconds": 0}, "b": {"kind": "move", "to_mm": 99},
-                              "c": {"kind": "jump"}, "d": {"kind": "wait", "seconds": 1, "speed": 2}})
+    v = api.validate_request({"a": {"kind": "read", "every_s": 0.1}, "b": {"kind": "read", "seconds": 99999},
+                              "c": {"kind": "jump"}, "d": {"kind": "read", "speed": 2},
+                              "e": {"kind": "read", "channels": "Force"}, "f": {"kind": "results", "table": 3},
+                              "g": {"kind": "results", "which": "all"}})
     assert not v["ok"]
     text = " ".join(v["errors"])
-    for part in ("a: seconds", "b: to_mm 99 is beyond", "c: kind 'jump'", "d: unknown keys speed"):
-        assert part in text
+    for part in ("a: every_s: a number, 0.5 or more", "b: seconds 99999 is over the longest study", "c: kind 'jump'",
+                 "d: unknown keys speed", "e: channels: a list", "f: table: 1 or 2", "g: which: one of"):
+        assert part in text, part
     assert not api.validate_request({})["ok"]
 
 
-def test_a_request_runs_and_lets_go():
-    r = api.run_studies({"w": {"kind": "wait", "seconds": 0.2}}, wait_s=0, inline=True)
-    assert r["ok"] and r["started"]
-    st = until(ended(r["request"]))
-    assert st["state"] == "finished" and st["results"]["w"]["complete"]
+def test_the_study_minutes_limit():
+    """The profile's study_minutes_max (facility.LIMITS): a read longer than it is refused."""
+    assert api.validate_request({"r": {"kind": "read", "seconds": 600, "every_s": 10}})["ok"]
+    assert cli.main(["profile", "set", "limits.study_minutes_max", "1"]) == 0
+    v = api.validate_request({"r": {"kind": "read", "seconds": 61}})
+    assert not v["ok"] and "over the longest study (1 min" in v["errors"][0]
+
+
+def test_a_read_reports_each_channel_with_its_unit():
+    st = run({"once": {"kind": "read"}, "some": {"kind": "read", "channels": ["force", "Displacement"],
+                                                 "seconds": 1, "every_s": 0.5}})
+    assert st["state"] == "finished", st
+    once, some = st["results"]["once"], st["results"]["some"]
+    assert once["complete"] and once["readings_total"] == 1
+    assert set(once["channels"]) == {"Displacement", "Force", "Time", "Digital Strain 2", "Digital Strain 1"}
+    assert some["readings_total"] == 3 and set(some["channels"]) == {"Force", "Displacement"}
+    f = some["channels"]["Force"]
+    assert f["unit"] == "Kilonewtons" and f["n"] == 3 and f["min"] <= f["mean"] <= f["max"]
+    assert st["restored"] == {"changed": "nothing (read only)"}
     assert InstrumentLock(config.lock_path()).holder() is None
-    assert api.jobs()["requests"][0]["request"] == r["request"]
 
 
-def test_the_go_ahead_yes_moves_and_puts_back(chat_answers):
-    r = api.run_studies({"m": {"kind": "move", "to_mm": 1.5}}, wait_s=0, inline=True)
-    q = until(asked(r["request"]))
-    assert "1.5 mm" in q["question"] and any("chat" in w for w in q["answer_in"])
-    assert not api.confirm(r["request"], "yes", "nope")["ok"]                 # another question's answer: refused
-    assert api.confirm(r["request"], "yes", q["question_id"])["ok"]
-    st = until(ended(r["request"]))
-    assert st["state"] == "finished" and st["results"]["m"]["position_mm"] == 1.5
-    assert st["restored"]["position_mm"] == 0.0 and st["go_ahead"]["answer"] == "yes"
+def test_an_unknown_channel_is_not_possible_and_the_request_goes_on():
+    st = run({"bad": {"kind": "read", "channels": ["Torque"]}, "good": {"kind": "read", "channels": ["Force"]}})
+    assert st["state"] == "finished"
+    bad = st["results"]["bad"]
+    assert not bad["complete"] and "no channel Torque" in bad["not_possible"] and "Force" in bad["not_possible"]
+    assert st["results"]["good"]["complete"]
 
 
-def test_the_go_ahead_no_skips_and_the_chat_answers_only_if_allowed():
-    r = api.run_studies({"w": {"kind": "wait", "seconds": 0.1}, "m": {"kind": "move", "to_mm": 1}}, wait_s=0,
-                        inline=True)
-    q = until(asked(r["request"]))
-    refused = api.confirm(r["request"], "yes", q["question_id"])               # chat answers are off by default
-    assert not refused["ok"] and "off on this instrument" in refused["errors"][0]
-    assert cli.main(["confirm", r["request"], "no"]) == 0                      # the person, at the PC
-    st = until(ended(r["request"]))
-    assert st["state"] == "finished" and st["results"]["w"]["complete"]
-    assert st["results"]["m"]["skipped"] == "the person said no"
+def test_results_of_the_open_sample():
+    st = run({"t": {"kind": "results", "which": "both"}})
+    r = st["results"]["t"]
+    assert r["complete"] and r["tested"] == 3 and r["columns"][0] == "Specimen label"
+    assert len(r["formatted"]) == 1 + 3 + 1 and len(r["values"]) == 3 + 1          # headings, 3 specimens, the mean
+    assert [s["label"] for s in r["specimens"]] == ["A1", "A2", "A3"]
+
+
+def test_results_without_a_sample_say_what_to_do():
+    bluehill.sim_set(state="BluehillHome")
+    st = run({"t": {"kind": "results"}})
+    assert st["state"] == "finished" and "Continue a sample" in st["results"]["t"]["not_possible"]
+    bluehill.sim_set(state="Testing")
+    st = run({"t": {"kind": "results"}})
+    assert "once it ends" in st["results"]["t"]["not_possible"]
+
+
+def test_bluehill_closed_refuses_the_request():
+    bluehill.sim_set(running=False)
+    assert not api.instrument()["instrument"]["reachable"]
+    st = run({"r": {"kind": "read"}})
+    assert st["state"] == "refused" and "Bluehill is not running" in st["error"]
 
 
 def test_stop_ends_it_at_once():
-    r = api.run_studies({"long": {"kind": "wait", "seconds": 60}}, wait_s=0, inline=True)
+    r = api.run_studies({"long": {"kind": "read", "seconds": 60}}, wait_s=0, inline=True)
     until(lambda: api.study_status(r["request"])["state"] == "running")
     assert api.cancel(r["request"], by="test")["ok"]
     st = until(ended(r["request"]), timeout=5)
@@ -74,14 +101,14 @@ def test_one_request_at_a_time():
     lk = InstrumentLock(config.lock_path())
     assert lk.take("someone_else") is None
     try:
-        r = api.run_studies({"w": {"kind": "wait", "seconds": 0.1}}, wait_s=0, inline=True)
+        r = api.run_studies({"r": {"kind": "read"}}, wait_s=0, inline=True)
         assert not r["ok"] and "busy with request someone_else" in r["errors"][0]
     finally:
         lk.release("someone_else")
 
 
 def test_the_runner_in_its_own_process():
-    r = api.run_studies({"w": {"kind": "wait", "seconds": 0.2}}, wait_s=0)
+    r = api.run_studies({"r": {"kind": "read"}}, wait_s=0)
     assert r["ok"] and "detached" in r["runner"]
     st = until(ended(r["request"]), timeout=60)
     assert st["state"] == "finished", st
@@ -89,7 +116,8 @@ def test_the_runner_in_its_own_process():
 
 def test_the_command_line(capsys):
     assert cli.main(["validate", str(EXAMPLES)]) == 0
-    assert cli.main(["profile", "set", "limits.move_max_mm", "1"]) == 0
-    assert cli.main(["validate", str(EXAMPLES)]) == 1                          # 1.5 mm is now too far
+    assert cli.main(["profile", "set", "limits.study_minutes_max", "0.1"]) == 0
+    assert cli.main(["validate", str(EXAMPLES)]) == 1                          # 10 s is now too long
     capsys.readouterr()
     assert cli.main(["status"]) == 0 and '"instront"' in capsys.readouterr().out
+    assert cli.main(["instrument"]) == 0 and '"ReadyToStartTest"' in capsys.readouterr().out

@@ -21,19 +21,24 @@ except ImportError:  # 1.x
     from mcp.server.fastmcp import FastMCP as _Server
     from mcp.server.fastmcp.exceptions import ToolError
 
-# TEMPLATE: what the Instron does, the kinds, and anything the chat's LLM must never do on this instrument.
-INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50).
+INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50 universal testing frame, 50 kN), driven by
+Bluehill Universal at its PC. This version reads only: live readings of Bluehill's channels (force, displacement,
+strain, time) and the results tables of the sample the operator has open in Bluehill. It starts no test, moves nothing,
+opens no sample and answers none of Bluehill's dialogs: those stay with the person at the frame, in Bluehill.
 
-Only these tools reach the instrument. Never use scripts, shell commands, UI automation or the instrument's own
-files yourself: they bypass instront's checks and the operator. If no tool does it, say so; do not look for a way.
+Only these tools reach the instrument. Never use scripts, shell commands, UI automation, Bluehill's API or its files
+yourself: they bypass instront's checks and the operator. If no tool does it, say so; do not look for a way.
 
-Workflow: study_format once; instrument (report its warnings); write {name: study}; validate_studies and fix every
-error (each says the fix); run_studies; study_status(request, wait_s=40) until it ends.
+Workflow: study_format once; instrument (Bluehill's state, whether a sample is open, the channels with their units;
+report its warnings, such as a dialog waiting in Bluehill); write {name: study}; validate_studies and fix every error
+(each says the fix); run_studies; study_status(request, wait_s=40) until it ends. A study Bluehill's state does not
+allow now (no sample open, a test running) ends incomplete with not_possible: tell the person what to do in Bluehill.
 
-The go-ahead: some kinds need a person to allow them first. When study_status shows awaiting_confirmation, show its
-question word for word and say where it can be answered (answer_in). Call confirm only with the person's own
-answer, never your own, and only if answer_in lists the chat. STOP: cancel, at once, whenever the person asks;
-never ask "are you sure" first.
+Values are in the unit Bluehill shows, returned with each value: always give the unit. Results come as Bluehill gives
+them (formatted: its first row the headings; values: unformatted): report them as they are, never recompute or
+round them into new results without saying so.
+
+STOP: cancel, at once, whenever the person asks; never ask "are you sure" first.
 
 Limits come from the profile a person reviewed; you cannot change them. On a shared facility PC (a session paired
 through labt-client) the limits are this account's, set by the instrument's admin: a refusal says so and whom to
@@ -71,7 +76,7 @@ def wait_cap(limit: float) -> float:
 @tool
 def study_format(kind: str = "") -> dict:
     """The study format (the kinds, their keys and an example of each), this account's limits, which kinds need a
-    person's go-ahead, and instront's status. Optional kind (e.g. 'wait' or 'wait,move') returns only those
+    person's go-ahead, and instront's status. Optional kind (e.g. 'read' or 'read,results') returns only those
     kinds. Read it first."""
     return api.study_format(kind=kind or None)
 
@@ -85,7 +90,9 @@ def validate_studies(studies: dict) -> dict:
 
 @tool
 def instrument() -> dict:
-    """The instrument now, read only: whether it can be reached, its state, and the request that holds it."""
+    """The instrument now, read only: whether Bluehill can be reached, its state, whether a sample is open (and how
+    many specimens are tested), each channel's value and unit, Bluehill's recent dialogs, and the request that holds
+    it."""
     return api.instrument()
 
 

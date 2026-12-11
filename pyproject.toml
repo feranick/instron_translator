@@ -5,13 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "instron-translator"
 dynamic = ["version"]      # from instron_translator/__init__.py: the one place it is set
-description = "Studies (JSON) -> the Instron (Instron 68TM-50); checked results, CLI and MCP server, on labt"
+description = "Studies (JSON) -> the Instron (Instron 68TM-50, Bluehill Universal's API); checked results, CLI and MCP server, on labt"
 readme = "README.md"
 requires-python = ">=3.14"
 authors = [{ name = "Nicola Ferralis" }]
 dependencies = [
-    "lab_translator==2026.12.10.20",           # labt: the facility layer (installer/labt.py fetches its tag)
-    # TEMPLATE: the instrument's own libraries (its SDK, numpy for its data...): as many as it needs
+    "lab_translator==2026.12.10.21",           # labt: the facility layer (installer/labt.py fetches its tag)
+    "numpy>=2",                                 # the readings' statistics
+    # Bluehill's API is .NET (x86): the helper is C#, built on the PC (instron_translator/helper), no Python package
 ]
 
 [project.optional-dependencies]
@@ -24,6 +25,9 @@ instront-mcp = "instron_translator.mcp_server:main"
 
 [tool.setuptools]
 packages = ["instron_translator"]
+
+[tool.setuptools.package-data]
+instron_translator = ["helper/*.cs"]
 
 [tool.setuptools.dynamic]
 version = { attr = "instron_translator.__version__" }

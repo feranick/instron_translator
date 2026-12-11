@@ -36,23 +36,27 @@ def test_a_user_runs_what_the_admin_allows(facility, monkeypatch):
     FAC.clear_cache()
     st = api.study_format()["status"]["facility"]
     assert st["mode"] == "user" and not st["allowed"]                         # no account until the admin allows it
-    assert not api.validate_request({"w": {"kind": "wait", "seconds": 1}})["ok"]
+    assert not api.validate_request({"r": {"kind": "read"}})["ok"]
     pol, _ = FAC.load_policy()
     pol["users"][current_user()] = {"allowed": True}
     _as_admin(monkeypatch, pol, "test: allowed")
-    assert list(api.study_format()["format"]["kinds"]) == ["wait"]            # policy-filtered kinds
-    assert api.validate_request({"w": {"kind": "wait", "seconds": 1}})["ok"]
-    r = api.validate_request({"m": {"kind": "move", "to_mm": 1}})           # not among the default kinds
+    assert list(api.study_format()["format"]["kinds"]) == ["read", "results"]   # the default kinds: both read only
+    assert api.validate_request({"r": {"kind": "read", "seconds": 120}})["ok"]
+    pol["users"][current_user()] = {"allowed": True, "kinds": ["results"], "limits": {"study_minutes_max": 1}}
+    _as_admin(monkeypatch, pol, "test: results only, 1 min")
+    assert list(api.study_format()["format"]["kinds"]) == ["results"]
+    r = api.validate_request({"r": {"kind": "read"}})                       # not among this account's kinds
     assert not r["ok"] and "not allowed" in " ".join(r["errors"]) and "admin" in " ".join(r["errors"])
-    pol["users"][current_user()] = {"allowed": True, "kinds": ["wait", "move"], "limits": {"move_max_mm": 1}}
-    _as_admin(monkeypatch, pol, "test: move, capped")
-    assert api.validate_request({"m": {"kind": "move", "to_mm": 1}})["ok"]
-    r = api.validate_request({"m": {"kind": "move", "to_mm": 2}})           # beyond the facility's cap
-    assert not r["ok"] and "1 mm" in " ".join(r["errors"])
+    pol["users"][current_user()] = {"allowed": True, "limits": {"study_minutes_max": 1}}
+    _as_admin(monkeypatch, pol, "test: 1 min")
+    assert api.validate_request({"r": {"kind": "read", "seconds": 60}})["ok"]
+    r = api.validate_request({"r": {"kind": "read", "seconds": 120}})       # beyond the facility's cap
+    assert not r["ok"] and "1 min" in " ".join(r["errors"])
 
 
-def test_the_lock_is_the_facility_s(facility):
+def test_the_lock_and_the_bridge_are_the_facility_s(facility):
     assert config.lock_path() == FAC.live_dir() / "sim_lock.json"
+    assert config.bridge_dir() == FAC.live_dir() / "sim_bridge"
 
 
 @pytest.fixture()
@@ -88,10 +92,12 @@ def test_a_paired_chat_runs_the_tools(session):
     names = [t["name"] for t in _rpc(session, "tools/list")["result"]["tools"]]
     assert names[0] == "pair" and set(mcp_server.USER_TOOLS) <= set(names)
     tok = _call(session, "pair", {"code": session.code})[1]["token"]
-    err, out = _call(session, "validate_studies", {"studies": {"w": {"kind": "wait", "seconds": 1}}}, tok)
+    err, out = _call(session, "validate_studies", {"studies": {"r": {"kind": "read", "seconds": 1}}}, tok)
     assert not err and out["ok"]
     err, out = _call(session, "study_format", {}, tok)
-    assert not err and "wait" in out["format"]["kinds"]
+    assert not err and "results" in out["format"]["kinds"]
+    err, out = _call(session, "instrument", {}, tok)
+    assert not err and out["instrument"]["reachable"] and out["instrument"]["sample_open"]
 
 
 def test_the_client_tool_list_is_current():

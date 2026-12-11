@@ -1,88 +1,132 @@
-"""instrument.py: the Instron itself: the few verbs instront needs, and a simulator behind the same verbs.
+"""instrument.py: the Instron itself: the few verbs instront needs, the same for the real one and the simulator.
 
-TEMPLATE: this is the instrument's part, written for the Instron (GUIDE.md, "Finding the control surface"):
-`Instrument` is what every study and the session window use, and nothing else talks to the instrument. Keep it
-small: a few verbs, each one read back after it acts (never assume a setting took), each one stoppable where the
-instrument allows (`stopped()` is checked while it waits). `Simulated` answers the same verbs from a file, so the
-whole project runs and is tested with no instrument (`INSTRONT_MODE=sim`).
+The Instron is driven by Bluehill Universal; instront reaches Bluehill through its API (bluehill.py: a helper in
+Bluehill's desktop session, behind labt's bridge). `Instron` holds what the verbs mean (which channels, how often, what
+a result is) over a `link` that answers Bluehill's ops: the bridge on the instrument PC (`INSTRONT_MODE=instrument`),
+or `SimBluehill` (`INSTRONT_MODE=sim`, any computer). So the simulator runs every line here but the link.
+
+This version reads only (planning.md 2): live readings, and the results of the sample the operator has open in
+Bluehill. Nothing moves; tests, samples and Bluehill's dialogs stay with the operator, in Bluehill.
 """
 from __future__ import annotations
 
 import time
 
-from lab_translator import store
+import numpy as np
 
-from . import config
+from . import bluehill, config
+from .bluehill import BluehillError
 
 
 class Stopped(Exception):
     """STOP arrived while the instrument acted."""
 
 
-class Instrument:
-    """The verbs instront uses. TEMPLATE: implement them for the Instron (its SDK, its software's scripting, or its
-    user interface as the last resort), each reading back what it did."""
+class NotPossible(Exception):
+    """The study cannot be done in Bluehill's state now (no sample open, a test running, no such channel): the
+    study ends incomplete with the reason; the request goes on."""
+
+
+# Bluehill's own refusals that say what to do (the study cannot run now) rather than that the link failed
+STATE_CODES = {"SampleNotOpen", "TestIsRunning", "ChannelDoesNotExist", "ChannelIsNotValid", "SpecimenDoesNotExist",
+               "BluehillLocked", "NoUser"}
+WHICH = {"results": "ResultsOnly", "statistics": "StatisticsOnly", "both": "ResultsAndStatistics"}
+READINGS_KEPT = 600                     # a long read keeps this many readings (evenly spaced); the stats use them all
+
+
+class Instron:
+    """The verbs instront uses, over a link to Bluehill (bluehill.BridgeLink, or bluehill.SimBluehill)."""
+
+    def __init__(self, link, simulated: bool = False):
+        self.link, self.simulated = link, simulated
+
+    def _call(self, op: str, args: dict | None = None, timeout_s: float = 30.0):
+        try:
+            return self.link.call(op, args or {}, timeout_s=timeout_s)
+        except BluehillError as ex:
+            if ex.code in STATE_CODES:
+                raise NotPossible(str(ex)) from ex
+            raise
 
     def status(self) -> dict:
-        """The instrument now: whether it can be reached, and what the session window and `instrument` show."""
-        raise NotImplementedError
+        """The instrument now: whether it can be reached; Bluehill's state, the sample, every physical channel with
+        its value and unit (as Bluehill shows it), Bluehill's recent dialogs and states."""
+        out = {"simulated": self.simulated}
+        try:
+            st = self.link.call("status", {"values": True}, timeout_s=30)
+        except BluehillError as ex:
+            st = {"reachable": False, "why": str(ex), "code": ex.code}
+        if isinstance(self.link, bluehill.BridgeLink):
+            out["bridge"] = self.link.heartbeat()           # after the op: what the bridge says now
+        if st.get("reachable") is False:
+            return {**out, **st}
+        dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
+        out.update(reachable=True, state=st.get("state"), sample_open=st.get("sample_open"),
+                   tested=st.get("tested"), specimen_under_test=st.get("specimen_under_test"),
+                   channels=[{k: c.get(k) for k in ("name", "value", "unit", "type")} for c in st.get("channels", [])],
+                   bluehill={k: st.get(k) for k in ("locked", "security", "user", "api_assembly", "helper")},
+                   events=(st.get("events") or [])[-10:])
+        if dialogs:
+            out["warnings"] = [f"Bluehill showed a dialog at {dialogs[-1].get('t')}: {dialogs[-1].get('text')} "
+                               "(the operator answers it in Bluehill)"]
+        return out
 
-    def wait(self, seconds: float, stopped) -> dict:
-        """The placeholder study kind `wait`: TEMPLATE: replace with the instrument's own measurement."""
-        raise NotImplementedError
+    def read(self, channels: list[str] | None, seconds: float, every_s: float, stopped) -> dict:
+        """Live readings of `channels` (default: every physical one), each `every_s` for `seconds` (0: one reading):
+        each channel's unit, count, last, mean, std, min, max; the readings themselves (up to READINGS_KEPT)."""
+        t0 = time.monotonic()
+        rows, units, states, n = [], {}, set(), 0
+        while True:
+            if stopped():
+                raise Stopped("STOP while reading")
+            r = self._call("read", {"channels": list(channels or [])}, timeout_s=20)
+            t = round(time.monotonic() - t0, 3)
+            states.add(r.get("state"))
+            row = {"t_s": t}
+            for v in r.get("values", []):
+                row[v["name"]] = v.get("value")
+                units[v["name"]] = v.get("unit")
+            rows.append(row)
+            n += 1
+            nxt = n * every_s
+            if nxt > seconds + 1e-9:
+                break
+            while time.monotonic() - t0 < nxt:
+                if stopped():
+                    raise Stopped("STOP while reading")
+                time.sleep(min(0.05, max(0.0, nxt - (time.monotonic() - t0))))
+        stats = {}
+        for name, unit in units.items():
+            a = np.array([x.get(name) for x in rows], dtype=float)
+            ok = a[np.isfinite(a)]
+            stats[name] = {"unit": unit, "n": int(ok.size), "last": float(ok[-1]) if ok.size else None,
+                           **({"mean": float(ok.mean()), "std": float(ok.std(ddof=1)) if ok.size > 1 else 0.0,
+                               "min": float(ok.min()), "max": float(ok.max())} if ok.size else {})}
+        kept = rows if len(rows) <= READINGS_KEPT else \
+            [rows[i] for i in np.linspace(0, len(rows) - 1, READINGS_KEPT).round().astype(int)]
+        return {"channels": stats, "readings": kept, "readings_total": len(rows),
+                "seconds": round(time.monotonic() - t0, 2), "bluehill_state": sorted(s for s in states if s)}
 
-    def move(self, to_mm: float, stopped) -> dict:
-        """The placeholder study kind `move`, something a person must allow first (the go-ahead): TEMPLATE."""
-        raise NotImplementedError
+    def results(self, table: int, which: str) -> dict:
+        """The results table of the sample open in Bluehill: as Bluehill shows it (`formatted`, its first row the
+        headings), its values (`values`, unformatted), and each tested specimen's label, end and exclusion."""
+        r = self._call("results", {"table": int(table), "which": WHICH[which]}, timeout_s=80)
+        fmt = r.get("formatted") or []
+        head = fmt[0] if fmt and all(isinstance(c, str) for c in fmt[0]) else None
+        return {"bluehill_state": r.get("state"), "tested": r.get("tested"), "table": r.get("table"),
+                "which": which, "columns": head, "formatted": fmt, "values": r.get("values") or [],
+                "specimens": r.get("specimens") or []}
 
     def stop_now(self) -> None:
-        """Stop what the instrument is doing at once (STOP), where it can."""
+        """Nothing of instront's moves in this version: STOP ends a read between two readings."""
 
     def restore(self, before: dict) -> dict:
-        """Put back the set-up a request changed (the request's last step, however it ended)."""
-        return {}
+        """Nothing to put back: this version changes nothing in Bluehill."""
+        return {"changed": "nothing (read only)"}
 
 
-class Simulated(Instrument):
-    """The same verbs, answered from out/sim_instrument.json: any computer, no instrument."""
-
-    def _path(self):
-        return config.out_dir() / "sim_instrument.json"
-
-    def _state(self) -> dict:
-        return {"position_mm": 0.0, **(store.read_json(self._path()) or {})}
-
-    def status(self) -> dict:
-        return {"reachable": True, "simulated": True, **self._state()}
-
-    def wait(self, seconds: float, stopped) -> dict:
-        end = time.monotonic() + float(seconds)
-        while time.monotonic() < end:
-            if stopped():
-                raise Stopped("STOP while waiting")
-            time.sleep(min(0.1, max(0.0, end - time.monotonic())))
-        return {"waited_s": float(seconds)}
-
-    def move(self, to_mm: float, stopped) -> dict:
-        start = self._state()["position_mm"]
-        steps = 10
-        for k in range(1, steps + 1):
-            if stopped():
-                raise Stopped("STOP during the move")
-            pos = start + (float(to_mm) - start) * k / steps
-            self._path().parent.mkdir(parents=True, exist_ok=True)
-            store.write_json(self._path(), {**self._state(), "position_mm": round(pos, 6)})
-            time.sleep(0.02)
-        return {"position_mm": self._state()["position_mm"]}          # read back, as the real one must
-
-    def restore(self, before: dict) -> dict:
-        if "position_mm" in before:
-            store.write_json(self._path(), {**self._state(), "position_mm": before["position_mm"]})
-        return {"position_mm": self._state()["position_mm"]}
-
-
-def connect() -> Instrument:
-    """The instrument, or the simulator in sim mode. TEMPLATE: return the real one here."""
+def connect() -> Instron:
+    """The Instron through the bridge in Bluehill's session, or the simulated Bluehill in sim mode."""
     if config.simulated():
-        return Simulated()
-    raise RuntimeError("the Instron is not connected yet: TEMPLATE (instrument.py); meanwhile INSTRONT_MODE=sim")
+        return Instron(bluehill.SimBluehill(), simulated=True)
+    return Instron(bluehill.BridgeLink())

@@ -1,26 +1,49 @@
 """studies.py: the study format: what a chat may ask, how it is checked, how long it takes.
 
-A request is {name: study}; each study has a `kind`. TEMPLATE: the two kinds here are placeholders that show the
-machinery: `wait` (something that takes a while; STOP ends it), and `move` (something a person must allow first:
-the go-ahead). Replace them with the Instron's own kinds (GUIDE.md, "The study format"); keep every error saying the
-fix.
+A request is {name: study}; each study has a `kind`. This version reads only (planning.md 2):
+
+  read      live readings of Bluehill's channels (force, displacement, strain...), once or for a while
+  results   the results table of the sample the operator has open in Bluehill
+
+Nothing moves, so no kind needs the go-ahead yet; a kind that starts a test or moves the crosshead will (planning.md 2,
+later). Every error says the fix.
 """
 from __future__ import annotations
 
 import re
 
-KINDS = ("wait", "move")
-DEFAULT_KINDS = ("wait",)                   # what a facility user may run until an admin allows more
-GO_AHEAD_KINDS = ("move",)                  # a person allows these first, at the PC (or in the chat if allowed)
+KINDS = ("read", "results")
+DEFAULT_KINDS = ("read", "results")          # what a facility user may run until an admin allows more: both read only
+GO_AHEAD_KINDS: tuple = ()                  # a person allows these first, at the PC: none yet (nothing moves)
+EVERY_S_MIN = 0.5                           # each reading crosses the bridge and Bluehill's API: not faster
+CHANNELS_MAX = 20
+TABLES = (1, 2)
+WHICH = ("results", "statistics", "both")
 
 FORMAT = {
     "kinds": {
-        "wait": {"seconds": "how long (0.1 to the profile's study_minutes_max)", "example": {"kind": "wait",
-                                                                                           "seconds": 2}},
-        "move": {"to_mm": "where to (|to_mm| <= the profile's move_max_mm); a person allows it first (the go-ahead)",
-                 "example": {"kind": "move", "to_mm": 1.5}},
+        "read": {
+            "channels": "Bluehill's channel names, as `instrument` lists them (e.g. Force, Displacement); default: "
+                        "every physical channel",
+            "seconds": "how long to keep reading, s (0, the default: one reading; at most the profile's "
+                       "study_minutes_max)",
+            "every_s": f"time between readings, s ({EVERY_S_MIN:g} or more; default 1)",
+            "returns": "each channel's unit (as Bluehill shows it), last, mean, std, min, max; the readings",
+            "example": {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 10, "every_s": 1},
+        },
+        "results": {
+            "table": "1 or 2: Bluehill's results table (default 1)",
+            "which": "results (default), statistics, or both",
+            "returns": "the table as Bluehill shows it (formatted: its first row the headings) and its values "
+                       "(unformatted), each tested specimen's label, whether it ended by the method's end "
+                       "condition, and whether it is excluded",
+            "needs": "a sample open in Bluehill (the operator opens it: Test > Continue a sample), no test running",
+            "example": {"kind": "results", "table": 1, "which": "both"},
+        },
     },
-    "conventions": "A request is {name: study}; studies run in their order. Units: s, mm.",
+    "conventions": "A request is {name: study}; studies run in their order. Units: s; a channel's value is in the "
+                   "unit Bluehill shows (returned with it). Read only: instront starts no test and moves nothing; "
+                   "the operator runs tests, opens samples and answers Bluehill's dialogs in Bluehill.",
 }
 
 
@@ -42,13 +65,21 @@ def describe(kind: str | None = None, allowed_kinds=None) -> dict:
     return {"kinds": kinds_out, **extra, "conventions": FORMAT["conventions"]}
 
 
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def estimate_s(study: dict) -> float:
     k = study.get("kind")
-    if k == "wait":
-        return float(study.get("seconds") or 0)
-    if k == "move":
-        return 2.0
+    if k == "read":
+        s = study.get("seconds") or 0
+        return (float(s) if _num(s) else 0.0) + 2.0
+    if k == "results":
+        return 5.0
     return 0.0
+
+
+KEYS = {"read": {"channels", "seconds", "every_s"}, "results": {"table", "which"}}
 
 
 def check(name: str, study, prof: dict) -> list[str]:
@@ -60,22 +91,34 @@ def check(name: str, study, prof: dict) -> list[str]:
         return [f"{name}: kind {k!r} is not one of {', '.join(KINDS)}"]
     lim = prof["limits"]
     errors = []
-    if k == "wait":
-        s = study.get("seconds")
-        if not isinstance(s, (int, float)) or isinstance(s, bool) or s < 0.1:
-            errors.append(f"{name}: seconds: a number, at least 0.1")
+    if k == "read":
+        ch = study.get("channels")
+        if ch is not None and (not isinstance(ch, list) or not all(isinstance(c, str) and c.strip() for c in ch)):
+            errors.append(f"{name}: channels: a list of channel names (instrument lists them), or leave it out for "
+                          "every physical channel")
+        elif ch is not None and len(ch) > CHANNELS_MAX:
+            errors.append(f"{name}: channels: at most {CHANNELS_MAX}")
+        s = study.get("seconds", 0)
+        if not _num(s) or s < 0:
+            errors.append(f"{name}: seconds: a number, 0 or more (0: one reading)")
         elif s > lim["study_minutes_max"] * 60:
-            errors.append(f"{name}: seconds {s:g} is over the longest study ({lim['study_minutes_max']:g} min): "
-                          "split it")
-    if k == "move":
-        to = study.get("to_mm")
-        if not isinstance(to, (int, float)) or isinstance(to, bool):
-            errors.append(f"{name}: to_mm: a number (mm)")
-        elif abs(to) > lim["move_max_mm"]:
-            errors.append(f"{name}: to_mm {to:g} is beyond {lim['move_max_mm']:g} mm (the profile's move_max_mm)")
-    extra = set(study) - {"kind", "seconds", "to_mm"}
+            errors.append(f"{name}: seconds {s:g} is over the longest study ({lim['study_minutes_max']:g} min, the "
+                          "profile's study_minutes_max): split it")
+        e = study.get("every_s", 1)
+        if not _num(e) or e < EVERY_S_MIN:
+            errors.append(f"{name}: every_s: a number, {EVERY_S_MIN:g} or more (s between readings)")
+        elif e > 3600:
+            errors.append(f"{name}: every_s: at most 3600")
+    if k == "results":
+        t = study.get("table", 1)
+        if t not in TABLES or isinstance(t, bool):
+            errors.append(f"{name}: table: 1 or 2 (Bluehill's results tables)")
+        w = study.get("which", "results")
+        if w not in WHICH:
+            errors.append(f"{name}: which: one of {', '.join(WHICH)}")
+    extra = set(study) - {"kind"} - KEYS[k]
     if extra:
-        errors.append(f"{name}: unknown keys {', '.join(sorted(extra))} (study_format lists each kind's)")
+        errors.append(f"{name}: unknown keys {', '.join(sorted(extra))} ({k} takes {', '.join(sorted(KEYS[k]))})")
     return errors
 
 
@@ -95,6 +138,6 @@ def validate(studies, prof: dict) -> dict:
 
 
 def question_text(names: list[str], studies: dict) -> str:
-    """The go-ahead's question: what will move or open, and how far. TEMPLATE: the Instron's own words."""
-    where = ", ".join(f"{n} to {studies[n].get('to_mm')} mm" for n in names)
-    return (f"instront will move the Instron ({where}). Is the way clear, and may it move? Answer yes or no.")
+    """The go-ahead's question: what will move, and how. No kind needs it yet (GO_AHEAD_KINDS is empty)."""
+    what = ", ".join(f"{n} ({studies[n].get('kind')})" for n in names)
+    return f"instront will act on the Instron ({what}). Is the frame clear, and may it go ahead? Answer yes or no."

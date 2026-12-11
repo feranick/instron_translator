@@ -8,6 +8,8 @@
 | INSTRONT_PROFILE | the machine profile (a person reviews it) | $HOME/profile.json; on a facility PC, the facility's |
 | INSTRONT_FACILITY | the facility folder (labt: policy, usage, the shared profile and lock) | %ProgramData%\\instront on Windows |
 | INSTRONT_ACCESS | `user`: this process is a facility user whatever its account (an admin's test entry; labt reads it) | unset |
+| INSTRONT_BRIDGE_DIR | the bridge's folder (labt's bridge: commands, answers, heartbeat) | $HOME/bridge; on a facility PC live\\bridge |
+| INSTRONT_BLUEHILL_DIR | the folder of Bluehill.API.dll | Program Files (x86)\\Instron\\Bluehill Universal\\bin |
 """
 from __future__ import annotations
 
@@ -72,7 +74,16 @@ def lock_path() -> Path:
     return home() / name
 
 
+def bridge_dir() -> Path:
+    """The desktop-session bridge's folder (labt.bridge): on a facility PC in live\\ (every account's runner reaches
+    the one bridge in Bluehill's session); else this account's home. The simulator's apart."""
+    name = ("sim_" if simulated() else "") + "bridge"
+    default = (facility_dir() / "live" / name) if facility_active() else (home() / name)
+    return _path("INSTRONT_BRIDGE_DIR", default)
+
+
 def settings() -> dict:
     return {"INSTRONT_MODE": mode(), "INSTRONT_HOME": str(home()), "INSTRONT_OUT": str(out_dir()),
             "INSTRONT_PROFILE": str(profile_path()),
-            "INSTRONT_FACILITY": str(facility_dir()) if facility_dir() else None, "facility": facility_active()}
+            "INSTRONT_FACILITY": str(facility_dir()) if facility_dir() else None, "facility": facility_active(),
+            "INSTRONT_BRIDGE_DIR": str(bridge_dir())}

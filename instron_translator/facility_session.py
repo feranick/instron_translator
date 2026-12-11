@@ -21,6 +21,11 @@ class Panel:
         try:
             st = instrument.connect().status()
             rows = [["the Instron", "reachable" if st.get("reachable") else f"not reachable: {st.get('why')}"]]
+            if st.get("reachable"):
+                rows.append(["Bluehill", f"{st.get('state')}; " + (f"sample open, {st.get('tested')} tested"
+                                                                   if st.get("sample_open") else "no sample open")])
+                rows += [[c["name"], f"{c['value']:.4g} {c['unit']}" if isinstance(c.get("value"), (int, float))
+                          else f"- {c.get('unit') or ''}"] for c in st.get("channels", [])[:3]]
         except Exception as ex:  # noqa: BLE001
             rows = [["the Instron", f"not reachable: {ex}"]]
         out = {"rows": rows, "warnings": [], "request": {}}

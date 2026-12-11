@@ -5,7 +5,9 @@ go-ahead once for every study that needs it (a person allows it, or those studie
 STOP looked for between and inside them, and, however it ended, put the set-up back, let go of the instrument and
 write the end (state.json, the usage line). The heartbeat (runner.json) says it is alive.
 
-TEMPLATE: the studies' own work is `KIND_RUNNERS`; keep a study's result to what was read back from the instrument.
+The studies' own work is `KIND_RUNNERS`; a study's result is what was read back from Bluehill. A study Bluehill's state
+does not allow now (no sample open, a test running, no such channel) ends incomplete with the reason, and the request
+goes on (instrument.NotPossible).
 """
 from __future__ import annotations
 
@@ -30,15 +32,15 @@ class Refused(Exception):
     """The request cannot start (nothing was done)."""
 
 
-def _wait(inst, study, stopped) -> dict:
-    return inst.wait(study["seconds"], stopped)
+def _read(inst, study, stopped) -> dict:
+    return inst.read(study.get("channels"), float(study.get("seconds", 0)), float(study.get("every_s", 1)), stopped)
 
 
-def _move(inst, study, stopped) -> dict:
-    return inst.move(study["to_mm"], stopped)
+def _results(inst, study, stopped) -> dict:
+    return inst.results(int(study.get("table", 1)), study.get("which", "results"))
 
 
-KIND_RUNNERS = {"wait": _wait, "move": _move}          # TEMPLATE: one function per kind
+KIND_RUNNERS = {"read": _read, "results": _results}          # one function per kind (studies.KINDS)
 
 
 def _heartbeat(f: Path, done: threading.Event) -> None:
@@ -95,6 +97,9 @@ def run(folder) -> dict:
             try:
                 res = KIND_RUNNERS[s["kind"]](inst, s, stopped)
                 R.write_result(f, name, {"complete": True, "seconds": round(time.time() - t, 2), **res})
+            except instrument.NotPossible as ex:
+                R.write_result(f, name, {"complete": False, "not_possible": str(ex),
+                                         "seconds": round(time.time() - t, 2)})
             except instrument.Stopped as ex:
                 R.write_result(f, name, {"complete": False, "stopped": str(ex), "seconds": round(time.time() - t, 2)})
                 state = "stopped"

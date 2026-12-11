@@ -18,11 +18,10 @@ from lab_translator.instrument import Instrument, Limit
 
 from . import __version__, config, profile, studies
 
-# TEMPLATE: each limit an admin may lower per account: its policy key, label, unit, and where the instrument's own
-# maximum is in the profile's "limits".
+# Each limit an admin may lower per account: its policy key, label, unit, and where the instrument's own maximum is in
+# the profile's "limits". Read only for now: the frame's force, travel and rate join with the first kind that moves.
 LIMITS = [
     Limit("study_minutes_max", "longest study", "min", "study_minutes_max"),
-    Limit("move_max_mm", "farthest move", "mm", "move_max_mm"),
 ]
 
 
@@ -40,8 +39,8 @@ def _cancel(request: str, by: str) -> dict:
 
 
 def _reach() -> dict:
-    """Can this account reach the Instron? TEMPLATE: what stands between a session and the instrument (its software
-    running, a connection)."""
+    """Can this account reach the Instron? Bluehill open at the PC, instront's bridge running in its desktop session,
+    the helper attached to it (instrument.status says which is missing)."""
     from . import instrument
     try:
         st = instrument.connect().status()
@@ -77,8 +76,8 @@ INSTRUMENT = Instrument(
     home=config.home, facility_dir=config.facility_dir,
     profile=profile.load, profile_path=config.profile_path,
     limits=LIMITS, kinds=studies.KINDS, default_kinds=studies.DEFAULT_KINDS,
-    live_names=("lock.json", "lock.json.lock", "sim_lock.json", "sim_lock.json.lock"),
-    init_skip=("lock.json", "lock.json.lock", "sim_lock.json", "sim_lock.json.lock"),     # a lock is not carried
+    live_names=("lock.json", "lock.json.lock", "bridge"),                    # each also as sim_<name> (labt)
+    init_skip=("lock.json", "lock.json.lock", "bridge"),             # a lock and the bridge's folder are not carried
     tools=_LazyTools(), instrument_name=lambda: "Instron 68TM-50",
     lock_holder=_holder, cancel=_cancel, reach_check=_reach)
 FAC = Facility(INSTRUMENT)

@@ -213,13 +213,15 @@ automation; dsxt is also the reference for using labt). One chat per translator:
 
 ## Checklist
 
-- [ ] 1. This guide copied into the repository, at a labt tag
-- [ ] 2. Tool name and port chosen (not used by another translator)
-- [ ] 3. Project generated; `.copier-answers.yml` committed
-- [ ] 4. 12 tests pass; the examples run from the command line and from a chat, on the simulator
-- [ ] 5. First push; the tests workflow green on Linux and Windows
+- [x] 1. This guide copied into the repository, at a labt tag
+- [x] 2. Tool name and port chosen (not used by another translator)
+- [x] 3. Project generated; `.copier-answers.yml` committed
+- [x] 4. 12 tests pass; the examples run from the command line and from a chat, on the simulator
+- [x] 5. First push; the tests workflow green on Linux and Windows
 - [ ] 6. The instrument's documents in the repository; `planning.md` section 1; probes run at the instrument
+  (documents in `other/` and planning 1 done 2026-12-11; the kit's probe ran 2026-12-10; P1-P6 to run: TESTING.md)
 - [ ] 7. Every `TEMPLATE:` place done; a test per kind and per limit; the client's tool list current
+  (done for the read-only kinds, 2026.12.11.2; the installer's TEMPLATE in release.yml waits for step 9)
 - [ ] 8. Phases 1-5 passed at the instrument, each recorded
 - [ ] 9. The installer; `<tool> admin init` on the instrument PC; a session paired from a user's computer
 - [ ] 10. First release tagged; `labt-client-<tool>` on the release

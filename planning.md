@@ -2,15 +2,127 @@
 
 What is decided, what is next, and what was found at the instrument (with the date and the request id), newest last.
 
+## 0. Where it stands (2026-12-11)
+
+- **Goal now: a chat talking to the Instron as early as possible** (Nicola, 2026-12-11); the bridge and the rest are
+  refined after. So 2026.12.11.2 is **read only**: two kinds (`read`, `results`), no go-ahead, nothing moves.
+- Runs end to end on the simulator (20 tests, the helper's C# compiled and run with mono); **not yet run at the PC**:
+  the first session there is `TESTING.md` (phases 0, 1 and 4).
+- labt pin moved to 2026.12.10.21 for `lab_translator.bridge` (and the release's `client.yml@` with it).
+
 ## 1. The control surface
 
-TEMPLATE: the Instron's SDK, its software's scripting, or its user interface (GUIDE.md, section 3): what was probed,
-what it can set and read back, what it cannot.
+**Bluehill Universal's API: a vendor SDK, the best case (GUIDE.md section 3, first choice).** The documents are in
+`other/Instron-Bluehill-Developer-Kit/` (the API manual, its XML member documentation, Instron's ResultsApp and
+BluehillToExcel examples, the kit's PowerShell probes and its DEVELOPMENT.md).
+
+### 1.1 What was found at the PC (the kit's probe, 2026-12-10, before instront)
+
+| Item | Found |
+|---|---|
+| Frame, software | Instron 68TM-50, Bluehill Universal 4.43.31535 |
+| PC | Windows 10 Enterprise LTSC 1809 (17763), 64-bit; PowerShell 5.1; .NET Framework 4.7.2 (461814) |
+| API | `C:\Program Files (x86)\Instron\Bluehill Universal\bin\Bluehill.API.dll` 4.43.31535.0, loaded by 32-bit PowerShell |
+| Transport | WCF, `net.pipe://localhost/BluehillAPIService`, with Bluehill open in the **same interactive session** |
+| State | `GetCurrentState()` = `BluehillHome` |
+| Channels | Displacement (mm), Force (kN), Time (s), Digital Strain 2 (%), Digital Strain 1 (%) |
+| Live reads | Displacement 116.2398 mm, Force -0.02404 kN (one reading each, frame idle) |
+| Frame link | Bluehill.exe owns a TCP connection to the frame on a link-local interface (169.254.1.2 -> 169.254.1.1) |
+| Results | the results probe compiled and attached, then stopped at `BluehillHome`: **not yet read with a sample open** |
+| Pitfall | `APIConnectionHelper` has `Dispose()` but is not `IDisposable` (`using` does not compile): call it in `finally` |
+
+### 1.2 What the API offers (manual Revision B, XML 4.43.31535)
+
+- **Reads:** Bluehill's state (`GetCurrentState`, `WaitForBluehillState`, the `OnStateChanged` callback); the
+  measurements and their current units (`GetAvailable[Physical]MeasurementsInfo`); one live value of a measurement
+  (`GetMeasurementData(name, unit)`: a scalar, not a curve); the open sample's tested count, the next specimen, each
+  specimen's end (`GetTestEndCondition`: by the method's end condition or not, not why); results tables 1 and 2, as
+  shown (`GetResultsAndStatisticsTableData`) and unformatted; specimen and sample parameters (dimensions, label,
+  notes, list choices, test rates 1-4 when the method enables them), with their attributes (active, prompt);
+  locked state, security, the logged-in user; Bluehill's dialogs and status log (callbacks).
+- **Acts:** create or continue a sample from a method or sample file, save, finish, close it; add and delete
+  specimens; set parameters; **start a test, stop it (and any crosshead motion), return the crosshead**; balance a
+  measurement; reset the gauge length; answer Bluehill's dialogs; prompted-test navigation; close Bluehill.
+- **Not in the API:** the point-by-point data of a test (Bluehill's raw-data export, to verify with the method in
+  use: DEVELOPMENT.md test 5); jogging the crosshead or moving it to a position (only Return); the frame's safety
+  state and grip state (enums exist, no method in this interface).
+- **Constraints:** x86 only, .NET Framework 4.7.2; the client must run in Bluehill's own desktop session (not SSH,
+  not a service in session 0).
+
+### 1.3 Decided: a C# helper behind labt's bridge (2026-12-11)
+
+```
+instront (CLI, MCP server, runner; over SSH too)
+  -> labt's bridge (`instront bridge`: Python, in Bluehill's desktop session; files in its folder)
+     -> the helper (instron_translator/helper/BluehillHelper.cs; JSON lines on stdin/stdout)
+        -> Bluehill.API.dll -> Bluehill
+```
+
+- **The helper is C#, compiled at the PC** by the .NET Framework's own `csc.exe` (present wherever the framework is;
+  C# 5: no string interpolation, no `?.`), x86, against the installed `Bluehill.API.dll` (`instront helper build`;
+  rebuilt by itself when the source or the DLL changes). Nothing of Instron's is shipped or compiled elsewhere.
+  - Not pythonnet: it would need a 32-bit Python 3.14 with 32-bit wheels of everything (numpy, the MCP SDK's).
+  - Not PowerShell's `Add-Type` per call (the kit's probe): a compile and a new connection each time, seconds each.
+- **labt's bridge** (labt 2026.12.10.21, made for ftirt and instront): the bridge's verbs are the helper's ops,
+  passed through; an op's failure is an answer with Bluehill's own error name (`SampleNotOpen`...), never a crash.
+  A hung op restarts the helper. The heartbeat never calls an op (it would wait behind a running one).
+- **Dialogs stay with the operator:** the helper answers every `OnBluehillDialog` with `None` and lets the status
+  log through, recording both (with the state changes) so `instrument` can warn "Bluehill showed a dialog".
+- **Units:** each value in the unit Bluehill shows, returned with it (the enum's name, e.g. `Kilonewtons`); no
+  conversion in instront until the unit names are probed (P5).
+- The same ops are answered by `SimBluehill` (from `out/sim_bluehill.json`), so `Instron` (instrument.py) runs the
+  same code on the simulator; only the link differs.
+- Folders: the bridge's is `INSTRONT_BRIDGE_DIR`, else `~/instront/bridge`, on a facility PC `live\bridge`.
+
+### 1.4 Probes to run at the PC (step 6)
+
+| | What | How | Found |
+|---|---|---|---|
+| P0 | the kit's status probe | `Get-BluehillApiStatus.ps1` | 2026-12-10: see 1.1 |
+| P1 | the helper builds and attaches | `instront helper build`; `instront helper probe` | |
+| P2 | results with a saved sample open: count, headings, rows' shape, table 2 | `instront helper probe --table 1` (and 2) | |
+| P3 | Bluehill closed and reopened: the helper attaches to the new one | probe, close/reopen Bluehill, probe | |
+| P4 | the bridge started from SSH (Interactive scheduled task) reaches Bluehill | `instront bridge start` over SSH; `instront instrument` | |
+| P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | |
+| P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | |
 
 ## 2. The study kinds
 
-TEMPLATE: the kinds a person will ask for, their keys and units, which need the go-ahead.
+**Now (2026.12.11.2), read only; no kind needs the go-ahead; both are facility users' default kinds:**
+
+| Kind | Keys | Returns |
+|---|---|---|
+| `read` | `channels` (Bluehill's names; default every physical one), `seconds` (0: one reading; <= study_minutes_max), `every_s` (>= 0.5, default 1) | each channel's unit, last, mean, std, min, max; the readings (600 kept) |
+| `results` | `table` (1, 2), `which` (results, statistics, both) | the table as Bluehill shows it (first row the headings) and unformatted; per tested specimen: label, ended by the end condition, excluded |
+
+- A study Bluehill's state does not allow now (no sample open, a test running, an unknown channel) ends incomplete
+  with `not_possible` (what to do in Bluehill); the request goes on. Bluehill closed, or no bridge: the request is
+  refused before it starts, saying how to start it.
+- The only limit: `study_minutes_max` (profile; a facility's policy lowers it per account).
+
+**Next, once phase 1 has passed (proposed; to decide with Nicola):**
+
+| Kind | What | Go-ahead | Limits it brings |
+|---|---|---|---|
+| `test` | the next specimen of the open sample: set its parameters (label, width, thickness...: read back), `StartTest`, follow force and displacement live, the results row and end at the end; STOP = `StopTest` | yes: the specimen in the grips, the frame clear | force (instront's own stop, a backstop to the method's limits), extension, the method's test rate |
+| `return` | `ReturnCrosshead` | yes | |
+| `balance` | zero a channel (`BalanceMeasurement`) | yes (nothing in the grips carries load) | |
+| `sample` | open a method or sample file (`CreateSample`/`ContinueSample`) | no | the folders it may open from |
+
+DEVELOPMENT.md advises keeping test starts, motion, sample opening and dialogs in the operator's Bluehill workflow
+for the first bridge: that is this version.
 
 ## 3. Phases at the instrument
 
-TEMPLATE: each phase written down before it is run (GUIDE.md, section 7).
+Written in `TESTING.md` before they are run: phase 0 (the PC set up), phase 1 (reading only), phase 4 (a chat in
+single mode, the earliest a chat talks to the Instron). Phase 2 (settings without motion) and 3 (the first motion)
+come with the kinds that set or move; phase 5 (the facility) with the installer.
+
+## 4. Open
+
+- **The vendor documents in the repository:** the API manual's notice reserves copying and disclosure to ITW's
+  written permission, and Instron's example sources come with it. Fine in a private repository; if
+  github.com/feranick/instron_translator is (or becomes) public, keep them out of it (a local `other/`, ignored).
+- The installer (step 9): from dsxt's or phnt's; it adds `instront helper build` and `winsetup bridge` (the bridge at
+  each log-in of the operator's account).
+- The session window could host the bridge (as dsxt's does) so a facility session needs one window only.

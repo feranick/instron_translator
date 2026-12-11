@@ -1,4 +1,5 @@
 {
-  "settle": {"kind": "wait", "seconds": 1},
-  "shift": {"kind": "move", "to_mm": 1.5}
+  "now": {"kind": "read"},
+  "force_10s": {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 10, "every_s": 1},
+  "table1": {"kind": "results", "table": 1, "which": "both"}
 }
