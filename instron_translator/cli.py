@@ -1,0 +1,162 @@
+"""cli.py: the instront command (JSON out, for people and scripts).
+
+  instront status | settings                  instront's version, settings, profile, facility mode
+  instront format                             the study format and this account's limits
+  instront instrument                         the instrument now (read only)
+  instront validate FILE                      check a request ({name: study} in a JSON file)
+  instront run FILE [--wait S]                start it; instront study-status ID [--wait S] follows it
+  instront confirm ID yes|no [--question Q]   the go-ahead, answered at the PC
+  instront cancel ID                          STOP
+  instront jobs                               recent requests, who holds the instrument
+  instront profile show | set KEY VALUE       the machine profile (a person's: limits, the go-ahead)
+  instront session                            the facility session window (pairing, the request, STOP)
+  instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
+  instront admin init [--from DIR]            make the facility folder (an Administrator, once)
+  instront admin-feed                         (internal) what `instront admin --ssh` reads over SSH
+  instront run-request FOLDER                 (internal) one request's runner
+
+INSTRONT_MODE=sim: the simulated instrument (any computer).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+
+
+def _out(obj, ok: bool | None = None) -> int:
+    print(json.dumps(obj, indent=2, default=str))
+    ok = obj.get("ok", True) if ok is None and isinstance(obj, dict) else ok
+    return 0 if ok in (None, True) else 1
+
+
+def _read(path) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _value(v: str):
+    try:
+        return json.loads(v)
+    except ValueError:
+        return v
+
+
+def cmd_admin(a):
+    from lab_translator import adminpanel, tls
+    from .facility import FAC
+    if a.action == "init":
+        try:
+            return _out({"ok": True, **FAC.init(Path(a.copy_from) if a.copy_from else None,
+                                                make_cert=lambda d: tls.ensure_cert(d, "instront"))})
+        except (PermissionError, RuntimeError) as ex:
+            return _out({"ok": False, "errors": [str(ex)]})
+    return adminpanel.main(FAC, ssh=a.ssh, port=a.port, open_browser=not a.no_browser)
+
+
+def cmd_admin_feed(a):
+    from lab_translator import adminpanel
+    from .facility import FAC
+    return adminpanel.feed(adminpanel.Local(FAC))
+
+
+def cmd_session(a):
+    from . import facility_session
+    return facility_session.main()
+
+
+def cmd_profile(a):
+    from . import profile
+    if a.action == "set":
+        if not (a.key and a.value is not None):
+            return _out({"ok": False, "errors": ["instront profile set KEY VALUE"]})
+        return _out(profile.set_value(a.key, _value(a.value)))
+    return _out(profile.load())
+
+
+def cmd_run_request(a):
+    from . import runner
+    st = runner.run(Path(a.folder))
+    return 0 if st.get("state") == "finished" else 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="instront", description="the Instron through instront")
+    ap.add_argument("--version", action="version", version=f"instront {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    sub.add_parser("settings")
+    sub.add_parser("format")
+    sub.add_parser("instrument")
+    sub.add_parser("jobs")
+    p = sub.add_parser("validate")
+    p.add_argument("file")
+    p = sub.add_parser("run")
+    p.add_argument("file")
+    p.add_argument("--wait", type=float, default=5)
+    p = sub.add_parser("study-status")
+    p.add_argument("request")
+    p.add_argument("--wait", type=float, default=0)
+    p = sub.add_parser("confirm")
+    p.add_argument("request")
+    p.add_argument("answer", choices=["yes", "no"])
+    p.add_argument("--question", help="the question's id (study-status shows it)")
+    p = sub.add_parser("cancel")
+    p.add_argument("request")
+    p = sub.add_parser("profile")
+    p.add_argument("action", nargs="?", default="show", choices=["show", "set"])
+    p.add_argument("key", nargs="?")
+    p.add_argument("value", nargs="?")
+    sub.add_parser("session")
+    p = sub.add_parser("admin")
+    p.add_argument("action", nargs="?", default="page", choices=["page", "init"])
+    p.add_argument("--ssh", help="USER@PC: the instrument PC's page from this computer, over SSH")
+    p.add_argument("--port", type=int, default=0)
+    p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--from", dest="copy_from", help="init: the folder to copy (default this account's INSTRONT_HOME)")
+    sub.add_parser("admin-feed")
+    p = sub.add_parser("run-request")
+    p.add_argument("folder")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "settings":
+            from . import config
+            return _out(config.settings())
+        if a.cmd == "profile":
+            return cmd_profile(a)
+        if a.cmd == "session":
+            return cmd_session(a)
+        if a.cmd == "admin":
+            return cmd_admin(a)
+        if a.cmd == "admin-feed":
+            return cmd_admin_feed(a)
+        if a.cmd == "run-request":
+            return cmd_run_request(a)
+        from . import api
+        if a.cmd == "status":
+            return _out(api.status())
+        if a.cmd == "format":
+            return _out(api.study_format())
+        if a.cmd == "instrument":
+            return _out(api.instrument())
+        if a.cmd == "jobs":
+            return _out(api.jobs())
+        if a.cmd == "validate":
+            return _out(api.validate_request(_read(a.file)))
+        if a.cmd == "run":
+            return _out(api.run_studies(_read(a.file), wait_s=a.wait, by="the command line"))
+        if a.cmd == "study-status":
+            return _out(api.study_status(a.request, wait_s=a.wait))
+        if a.cmd == "confirm":
+            return _out(api.confirm(a.request, a.answer, a.question, by="cli"))
+        if a.cmd == "cancel":
+            return _out(api.cancel(a.request, by="the command line"))
+    except (OSError, ValueError) as ex:
+        return _out({"ok": False, "errors": [f"{type(ex).__name__}: {ex}"]})
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

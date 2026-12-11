@@ -1,0 +1,13 @@
+# Changes here will be overwritten by Copier (copier update); do not edit by hand
+_commit: 2026.12.10.20
+_src_path: https://github.com/feranick/lab_translator.git
+author: Nicola Ferralis
+instrument_name: Instron 68TM-50
+labt_version: 2026.12.10.20
+package: instron_translator
+port: 8923
+prefix: INSTRONT
+repo: https://github.com/feranick/instron_translator
+title: the Instron
+tool: instront
+version: 2026.12.11.1

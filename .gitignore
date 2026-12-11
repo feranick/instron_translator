@@ -1,9 +1,9 @@
-.DS_Store
 __pycache__/
 *.pyc
-.venv/
 *.egg-info/
+.venv/
 .pytest_cache/
-debug/
-dist/
 build/
+dist/
+debug/
+.DS_Store
