@@ -1,7 +1,7 @@
 # On a version tag (YYYY.MM.DD.N): the tests, then instront's own labt-client, built from client_tools/instront.json by
 # labt's reusable workflow, tested on Linux, macOS and Windows and attached to the tag's release
 # (labt-client-instront.mcpb, labt-client-instront-setup.exe, install-labt-client-instront.sh, the programs).
-# The client job's @tag is the labt that pyproject.toml pins: move them together.
+# The client job builds the labt that pyproject.toml pins (client.yml@client-v1: moving the pin is pyproject.toml alone).
 # And the Windows installer of the instrument PC (instront-setup-<version>.exe): built, installed silently on a clean
 # Windows runner, tried on the simulator (the bridge, a request), updated over a running bridge, uninstalled, and
 # attached to the same release. From instront's (labt 2026.12.10.22), itself from dsxt's. By hand: Actions > release >
@@ -205,7 +205,7 @@ jobs:
 
   client:
     needs: tests
-    uses: feranick/lab_translator/.github/workflows/client.yml@2026.12.12.3
+    uses: feranick/lab_translator/.github/workflows/client.yml@client-v1   # builds the labt pyproject.toml pins
     permissions:
       contents: write
     with:
