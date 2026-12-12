@@ -290,3 +290,6 @@ how Bluehill's API reports a dialog's end. **For labt**: `test_session.py`'s
 (simulated)"]]`), which no translator that fills its window keeps; instront changed those two asserts to the first
 row's label (it will conflict there at the next update unless the template's test checks only that the window called
 nothing).
+**labt's answer, 2026-12-12 (labt 2026.12.12.7):** the panel test checks only that the window called nothing (now
+`local()` too, from the window's thread) and that its rows change; the dialog guard finds the dialog in any row.
+instront 2026.12.12.11 takes both as they come: every template test file is labt's, unchanged.
