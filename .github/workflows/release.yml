@@ -143,6 +143,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "no round trip through the bridge" }
           & "$dir\bin\instront.cmd" validate "$dir\examples\studies.json" | Out-File -Encoding utf8 validate.json
           if ($LASTEXITCODE -ne 0) { Get-Content validate.json; throw "the examples do not validate" }
+          # a check that expects a refusal looks for the refusal's text, not only a failing exit code: a crash fails
+          # too (ftirt: a refused second session's check passed three releases while the check itself crashed)
+          '{"bad": {"kind": "jump"}}' | Out-File -Encoding ascii bad.json
+          $v = & "$dir\bin\instront.cmd" validate bad.json | Out-String
+          if ($LASTEXITCODE -eq 0 -or -not ($v -match "kind 'jump' is not one of")) { $v; throw "an invalid study was not refused with its reason" }
           '{"now": {"kind": "read"}, "t": {"kind": "results", "which": "both"}}' | Out-File -Encoding ascii studies.json
           $r = & "$dir\bin\instront.cmd" run studies.json | Out-String | ConvertFrom-Json
           if (-not $r.ok) { $r | ConvertTo-Json -Depth 6; throw "run refused" }

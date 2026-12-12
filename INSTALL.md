@@ -66,7 +66,9 @@ The simulator works anywhere, with no instrument: `set INSTRONT_MODE=sim` in tha
 - **On another computer**, over SSH: `connect.txt` in the install folder (Start > instront > Connect from another
   computer) has the entry and a command that checks it. `instront connect` writes the same for another account.
 
-Quit the Claude app completely and open it again after changing its settings.
+Quit the Claude app completely and open it again after changing its settings, and after each update of this PC's
+setup (it ends the running server; the app does not always reconnect). Replace any older "instront" entry: one that
+names a `python.exe` (a pip install from before the setup) stops working once that Python is gone.
 
 ## 5. A facility PC (several people, from their own computers)
 

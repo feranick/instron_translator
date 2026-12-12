@@ -26,13 +26,26 @@ def holder() -> dict | None:
     return InstrumentLock(config.lock_path()).holder()
 
 
+def as_of_note(hb: dict) -> str:
+    """How old the shown values are, when the bridge has not read them since its verb began (instront C3: frozen
+    values looked live during a request). Empty when they are current."""
+    import time as _t
+    inst = hb.get("instrument") or {}
+    as_of, since = inst.get("as_of"), hb.get("since")
+    if hb.get("state") == "busy" and since and (not as_of or as_of < since):
+        when = _t.strftime("%H:%M:%S", _t.localtime(as_of)) if as_of else "never"
+        return f"as of {when}: not read while the bridge answers {hb.get('verb')}"
+    return ""
+
+
 class Panel:
     """What the session windows (labt.sessionui: single mode and the facility's) show of instront: view, stop,
     answer, close."""
 
     def rows(self) -> list:
         """the Instron now, as [label, text] rows, from the bridge's heartbeat: its `instrument` is what the bridge's
-        watcher last found (bridge.Watch: Bluehill's status every few seconds while the bridge is idle). **Never a call
+        watcher last found (labt's, bridge.watcher: Bluehill's status every few seconds while no verb runs), or what
+        a verb published. **Never a call
         to Bluehill here** (nor a verb, nor the network): view() runs on the window's thread every second, in the
         process that also serves the bridge (labt's sessionui; ftirt 2026.12.11.48 slowed the desktop asking from
         here)."""
@@ -43,17 +56,22 @@ class Panel:
             return [["the Instron", "not known: the bridge is not running"]]
         inst = hb.get("instrument") or {}
         if inst.get("reachable") is None:
-            return [["the Instron", "not looked at yet: " + str(inst.get("why") or "")]]
-        if not inst.get("reachable"):
-            return [["the Instron", "not reachable: " + str(inst.get("why") or "")]]
-        rows = [["the Instron", f"Bluehill: {inst.get('state')}" + ("" if inst.get("why") in (None, "attached to "
-                                                                                                "Bluehill")
-                                                                     else f" ({inst['why']})")],
-                ["the sample", f"open, {inst.get('tested')} tested" if inst.get("sample_open") else "none open"]]
-        for name, (value, unit) in (inst.get("values") or {}).items():
-            rows.append([name, f"{value:.4g} {unit}" if isinstance(value, (int, float)) else f"- ({unit})"])
+            rows = [["the Instron", "not looked at yet: " + str(inst.get("why") or "")]]
+        elif not inst.get("reachable"):
+            rows = [["the Instron", "not reachable: " + str(inst.get("why") or "")]]
+        else:
+            rows = [["the Instron", f"Bluehill: {inst.get('state')}" + (
+                        "" if inst.get("why") in (None, "attached to Bluehill") else f" ({inst['why']})")],
+                    ["the sample", f"open, {inst.get('tested')} tested" if inst.get("sample_open") else "none open"]]
+            for name, (value, unit) in (inst.get("values") or {}).items():
+                rows.append([name, f"{value:.4g} {unit}" if isinstance(value, (int, float)) else f"- ({unit})"])
+        note = as_of_note(hb)                       # values not read since the bridge's verb began (labt)
+        if note:
+            rows[0][1] += f" ({note})"
         if inst.get("dialog"):
             rows.append(["Bluehill asks", str(inst["dialog"])[:160] + " (answer it in Bluehill)"])
+        for d in inst.get("dialogs") or []:          # nothing that changes the instrument runs while one is open
+            rows.append(["Bluehill shows", f"{d!r}: close it to go on"])
         return rows
 
     def view(self) -> dict:
@@ -64,7 +82,8 @@ class Panel:
         if f:
             st, q = R.state(f), goahead.pending(f)
             if st.get("state") not in R.FINISHED:
-                line = ", ".join(str(x) for x in (st.get("state"), st.get("stage"), st.get("study")) if x)
+                parts = [str(x) for x in (st.get("state"), st.get("stage"), st.get("study")) if x]
+                line = ", ".join(dict.fromkeys(parts))      # "running, running" said once (instront)
                 out["request"] = {"request": h["request"], "question": (q or {}).get("text") or "",
                                   "line": f"{h['request']} ({h.get('user') or '?'}): {line}",
                                   "can_answer": bool(q), "can_stop": True}
@@ -87,8 +106,8 @@ def main(minimized: bool = False, close_after: float | None = None) -> int:
     from lab_translator import sessionui
     from . import bridge
     from .runner import LIFE
-    if config.facility_active() and not close_after:  # a facility PC: labt's window (pairing), hosting the same bridge
+    if config.facility_active():                # a facility PC: labt's window (pairing), hosting the same bridge
         from . import facility_session
-        return facility_session.main(minimized=minimized)
+        return facility_session.main(minimized=minimized, close_after=close_after)
     return sessionui.single_main(bridge.host(), Panel(), "instront", "the Instron", __version__, lifecycle=LIFE,
                                  minimized=minimized, close_after=close_after, sim=config.simulated())

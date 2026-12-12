@@ -7,13 +7,17 @@ A request is {name: study}; each study has a `kind`. This version reads only (pl
 
 Nothing moves, so no kind needs the go-ahead yet; a kind that starts a test or moves the crosshead will (planning.md 2,
 later). Every error says the fix.
+
+`diagnostics` (labt's template): the admin's, read only (everything Bluehill shows: Instron.snapshot(), and its
+dialogs), never a facility user's (facility.py) nor in a user's study_format.
 """
 from __future__ import annotations
 
 import math
 import re
 
-KINDS = ("read", "results")
+ADMIN_KINDS = ("diagnostics",)              # the instrument admin's only (read only): never a facility user's
+KINDS = ("read", "results") + ADMIN_KINDS
 DEFAULT_KINDS = ("read", "results")          # what a facility user may run until an admin allows more: both read only
 GO_AHEAD_KINDS: tuple = ()                  # a person allows these first, at the PC: none yet (nothing moves)
 EVERY_S_MIN = 1.0                           # each reading crosses the bridge (0.8 s at the PC, planning.md P6) and Bluehill's API
@@ -38,14 +42,25 @@ FORMAT = {
             "returns": "the table as Bluehill shows it (formatted: its first row the headings) and its values "
                        "(unformatted), each tested specimen's label, whether it ended by the method's end "
                        "condition, and whether it is excluded",
-            "needs": "a sample open in Bluehill (the operator opens it: Test > Continue a sample), no test running",
+            "needs": "a sample open in Bluehill (the operator opens it), no test running",
             "example": {"kind": "results", "table": 1, "which": "both"},
         },
+        "diagnostics": {"what": "the admin's only, read only: everything Bluehill shows (its state, the sample, "
+                                "each channel's unit), and its dialogs",
+                        "example": {"kind": "diagnostics"}},
     },
-    "conventions": "A request is {name: study}; studies run in their order. Units: s; a channel's value is in the "
-                   "unit Bluehill shows (returned with it). Read only: instront starts no test and moves nothing; "
-                   "the operator runs tests, opens samples and answers Bluehill's dialogs in Bluehill.",
+    "conventions": ("A request is {name: study}; studies run in `order` (run_studies' list of the names), else in "
+                    "the order the names arrive, which on the way from a chat may be sorted alphabetically: give "
+                    "order whenever it matters. Units: s; a channel's value is in the unit Bluehill shows (returned "
+                    "with it). Read only: instront starts no test and moves nothing; the operator runs tests, opens "
+                    "samples and answers Bluehill's dialogs in Bluehill."),
 }
+
+
+def _num(v) -> bool:
+    """A real, finite number: not a bool, not NaN or Infinity (JSON from a chat can carry them, and every comparison
+    with NaN is false, so `s < 0.1` and `s > max` both let it through: instront, ftirt, 2026-12-12)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def describe(kind: str | None = None, allowed_kinds=None) -> dict:
@@ -66,10 +81,6 @@ def describe(kind: str | None = None, allowed_kinds=None) -> dict:
     return {"kinds": kinds_out, **extra, "conventions": FORMAT["conventions"]}
 
 
-def _num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-
-
 def estimate_s(study: dict) -> float:
     k = study.get("kind")
     if k == "read":
@@ -77,10 +88,12 @@ def estimate_s(study: dict) -> float:
         return (float(s) if _num(s) else 0.0) + 2.0
     if k == "results":
         return 5.0
+    if k == "diagnostics":
+        return 2.0
     return 0.0
 
 
-KEYS = {"read": {"channels", "seconds", "every_s"}, "results": {"table", "which"}}
+KEYS = {"read": {"channels", "seconds", "every_s"}, "results": {"table", "which"}, "diagnostics": set()}
 
 
 def check(name: str, study, prof: dict) -> list[str]:
@@ -123,10 +136,29 @@ def check(name: str, study, prof: dict) -> list[str]:
     return errors
 
 
-def validate(studies, prof: dict) -> dict:
-    """{ok, studies: {name: {ok, kind, errors, estimate_s}}, order, minutes, errors}."""
+def order_errors(studies: dict, order) -> list:
+    """`order`, when given: every study's name once, nothing else (ftirt 2026.12.11.49)."""
+    if order is None or order == []:
+        return []
+    if not isinstance(order, list) or not all(isinstance(n, str) for n in order):
+        return ["order: a list of the studies' names"]
+    errs = []
+    if len(set(order)) != len(order):
+        errs.append("order: each name once")
+    missing, extra = [n for n in studies if n not in order], [n for n in order if n not in studies]
+    if missing:
+        errs.append(f"order: missing {', '.join(missing)}")
+    if extra:
+        errs.append(f"order: no study named {', '.join(extra)}")
+    return errs
+
+
+def validate(studies, prof: dict, order=None) -> dict:
+    """{ok, studies: {name: {ok, kind, errors, estimate_s}}, order, minutes, errors}. order: the names in the order
+    they run (a chat's {name: study} may reach instront with its names sorted); else the order they came in."""
     if not isinstance(studies, dict) or not studies:
         return {"ok": False, "studies": {}, "order": [], "minutes": 0, "errors": ["studies: {name: study}, at least one"]}
+    oerr = order_errors(studies, order)
     out, total = {}, 0.0
     for name, s in studies.items():
         errs = check(name, s, prof)
@@ -134,8 +166,9 @@ def validate(studies, prof: dict) -> dict:
         total += est
         out[name] = {"ok": not errs, "kind": s.get("kind") if isinstance(s, dict) else None, "errors": errs,
                      "estimate_s": round(est, 1)}
-    return {"ok": all(r["ok"] for r in out.values()), "studies": out, "order": list(studies),
-            "minutes": round(total / 60.0, 2), "errors": []}
+    return {"ok": all(r["ok"] for r in out.values()) and not oerr, "studies": out,
+            "order": list(order) if order and not oerr else list(studies),
+            "minutes": round(total / 60.0, 2), "errors": oerr}
 
 
 def question_text(names: list[str], studies: dict) -> str:

@@ -1,9 +1,11 @@
 """runner.py: one request, in its own process (`instront run-request <folder>`), started detached by api.run_studies.
 
-In order: take the instrument (labt's lock: one request at a time, whoever's), read the instrument as it is, ask the
-go-ahead once for every study that needs it (a person allows it, or those studies are skipped), run the studies with
-STOP looked for between and inside them, and, however it ended, put the set-up back, let go of the instrument and
-write the end (state.json, the usage line). The heartbeat (runner.json) says it is alive.
+In order: take the instrument (labt's lock: one request at a time, whoever's), read it as it is (refused while the
+software shows a dialog: a command could go into it), ask the go-ahead once for every study that needs it (a person
+allows it, or those studies are skipped), run the studies with STOP looked for between and inside them, and, however
+it ended, put the set-up back, read everything again and report what still differs from before (`left_changed`:
+the software's own stop may change more than instront set: ftirt's open Collect window, its range left at 5500), let
+go of the instrument and write the end (state.json, the usage line). The heartbeat (runner.json) says it is alive.
 
 The studies' own work is `KIND_RUNNERS`; a study's result is what was read back from Bluehill. A study Bluehill's state
 does not allow now (no sample open, a test running, no such channel) ends incomplete with the reason, and the request
@@ -17,12 +19,13 @@ import time
 import traceback
 from pathlib import Path
 
-from lab_translator import goahead, procs
+from lab_translator import goahead, procs, statecompare
 from lab_translator import requests as R
 from lab_translator.lifecycle import Lifecycle
 from lab_translator.lock import InstrumentLock
 
-from . import config, instrument, profile, studies as S
+from . import config, profile, studies as S       # instrument: imported in run() (the MCP server and the session
+#                                                  import this module for LIFE: they must start without it)
 
 LIFE = Lifecycle("instront")
 HEARTBEAT_S = 5.0
@@ -40,7 +43,12 @@ def _results(inst, study, stopped) -> dict:
     return inst.results(int(study.get("table", 1)), study.get("which", "results"))
 
 
-KIND_RUNNERS = {"read": _read, "results": _results}          # one function per kind (studies.KINDS)
+def _diagnostics(inst, study, stopped) -> dict:
+    """The admin's, read only: everything Bluehill shows (Instron.snapshot), and its dialogs."""
+    return {"snapshot": inst.snapshot(), "dialogs": inst.dialogs()}
+
+
+KIND_RUNNERS = {"read": _read, "results": _results, "diagnostics": _diagnostics}    # one function per kind (studies.KINDS)
 
 
 def _heartbeat(f: Path, done: threading.Event) -> None:
@@ -51,6 +59,7 @@ def _heartbeat(f: Path, done: threading.Event) -> None:
 
 def run(folder) -> dict:
     """Runs the request in `folder` to its end; returns its final state."""
+    from . import instrument
     f = Path(folder)
     req, studies = R.request(f), R.studies(f)
     order = req.get("order") or list(studies)
@@ -70,9 +79,14 @@ def run(folder) -> dict:
             raise Refused("the profile was not reviewed by a person: `instront profile show`, then "
                           "`instront profile set reviewed true`")
         inst = instrument.connect()
-        before = inst.status()
-        if not before.get("reachable"):
-            raise Refused(f"the Instron cannot be reached: {before.get('why')}")
+        now = inst.status()
+        if not now.get("reachable"):
+            raise Refused(f"the Instron cannot be reached: {now.get('why')}")
+        dialogs = [] if all(studies[n].get("kind") in S.ADMIN_KINDS for n in order) else inst.dialogs()
+        if dialogs:
+            raise Refused(f"Bluehill shows {', '.join(repr(d) for d in dialogs)}: close "
+                          f"{'it' if len(dialogs) == 1 else 'them'} at the PC first (a command could go into it)")
+        before = inst.snapshot()
         moving = [n for n in order if studies[n].get("kind") in S.GO_AHEAD_KINDS]
         if moving:
             R.set_state(f, stage="waiting for the go-ahead")
@@ -108,28 +122,38 @@ def run(folder) -> dict:
                                          "seconds": round(time.monotonic() - t, 2)})
                 state = "stopped"
                 break
+            except Exception as ex:                 # this study's error in its own result; the request ends
+                R.write_result(f, name, {"complete": False, "error": f"{type(ex).__name__}: {ex}"[:1000],
+                                         "seconds": round(time.monotonic() - t, 2)})
+                raise
             finally:
                 acquisition += time.monotonic() - t
-        if state == "stopped":                  # every study STOP kept from running says so (none left without a result)
-            for name in order:
-                if not R.result(f, name):
-                    R.write_result(f, name, {"complete": False, "skipped": "STOP before it started"})
     except Refused as ex:
         state, error = "refused", str(ex)
     except Exception as ex:  # noqa: BLE001 - the request ends; the set-up is still put back
         state, error = "failed", f"{type(ex).__name__}: {ex}"
         traceback.print_exc()
     finally:
-        restored = None
+        restored, left = None, {}
         if inst is not None and before:
             try:
                 restored = inst.restore(before)
             except Exception as ex:  # noqa: BLE001
                 restored = {"error": f"{type(ex).__name__}: {ex}"}
+            try:                                    # what still differs, whoever changed it
+                left = statecompare.changes(before, inst.snapshot(), ignore=inst.VOLATILE)
+            except Exception as ex:  # noqa: BLE001
+                left = {"(could not read it again)": [None, f"{type(ex).__name__}: {ex}"[:200]]}
         lock.release(req["id"])
+        why = {"refused": error, "failed": error, "stopped": "STOP"}.get(state) or state
+        for n in order:                             # every study has a result: a chat tells "never started" from
+            if not R.result(f, n):                  # "lost" (ftirt 2026.12.12.4)
+                R.write_result(f, n, {"complete": False, "skipped": f"not started: {why}"})
         stop = R.cancelled(f)
         R.set_state(f, state=state, stage=None, error=error, restored=restored,
-                    stopped_from=(stop or {}).get("by"), seconds=round(time.monotonic() - t0, 1))
+                    stopped_from=(stop or {}).get("by"), seconds=round(time.monotonic() - t0, 1),
+                    **({"left_changed": left, "left_changed_said": "still different on the Instron from before the "
+                        "request: " + statecompare.said(left)} if left else {}))
         done.set()
         try:
             from .facility import FAC

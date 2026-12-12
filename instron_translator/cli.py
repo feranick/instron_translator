@@ -19,6 +19,8 @@
   instront helper probe [--table N] [--sim]   every read op once, straight through the helper, in this session
                                               (the session window closed: Bluehill takes one API client)
   instront connect [--user U] [--host H]      the Claude app's entry for another computer (instront-mcp over SSH)
+  instront probe [--direct]                   everything readable, as JSON, to paste (through the bridge when one
+                                           runs; --direct: from this process, refused while a bridge holds it)
   instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
   instront admin init [--from DIR]            make the facility folder (an Administrator, once)
   instront admin-feed                         (internal) what `instront admin --ssh` reads over SSH
@@ -122,6 +124,27 @@ def cmd_helper(a):
     return _out(out, ok="bridge" not in out)
 
 
+def cmd_probe(a):
+    """`instront probe`: everything Bluehill shows (Instron.snapshot), as JSON to paste; through the session window's
+    bridge when one runs (`helper probe`, every op straight through a new helper, needs the window closed)."""
+    from . import bridge, instrument
+    link = bridge.Link()
+    hb = link.heartbeat()
+    try:
+        if hb["alive"] and not a.direct:
+            return _out({"ok": True, "through": f"the bridge (pid {hb.get('pid')})",
+                         **link.call("snapshot", timeout_s=60)})
+        if hb["alive"]:
+            return _out({"ok": False, "errors": [
+                f"a bridge runs (pid {hb.get('pid')}, {hb.get('kind')}): it holds Bluehill's one API connection "
+                "(Bluehill takes one client at a time); end the session first, or probe without --direct (through "
+                "the bridge)"]})
+        inst = instrument.local()
+        return _out({"ok": True, "through": "this process", "snapshot": inst.snapshot(), "dialogs": inst.dialogs()})
+    except Exception as ex:  # noqa: BLE001  (the software's own words: the probe's point)
+        return _out({"ok": False, "errors": [f"{type(ex).__name__}: {ex}"]})
+
+
 def cmd_connect(a):
     from . import winsetup
     print(winsetup.connect(a.user, a.host, a.on_path), flush=True)
@@ -172,6 +195,8 @@ def main(argv=None) -> int:
     p.add_argument("--force", action="store_true", help="build: again, even if it is there")
     p.add_argument("--table", type=int, default=0, help="probe: read this results table (1 or 2) too")
     p.add_argument("--sim", action="store_true", help="probe: the simulated Bluehill")
+    p = sub.add_parser("probe", help="everything readable about the instrument, as JSON (to paste)")
+    p.add_argument("--direct", action="store_true", help="from this process, not through a running bridge")
     p = sub.add_parser("connect", help="the Claude app's entry for another computer: instront-mcp over SSH")
     p.add_argument("--user", help="the account to log in as (default this one)")
     p.add_argument("--host", help="this PC's name as the other computer reaches it (default its full name)")
@@ -200,6 +225,8 @@ def main(argv=None) -> int:
             return cmd_helper(a)
         if a.cmd == "connect":
             return cmd_connect(a)
+        if a.cmd == "probe":
+            return cmd_probe(a)
         if a.cmd == "admin":
             return cmd_admin(a)
         if a.cmd == "admin-feed":

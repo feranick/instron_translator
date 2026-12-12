@@ -259,3 +259,23 @@ unknown, nothing about Bluehill's operation as an instruction); every_s 1 s or m
 **Open, from P3**: while the session window is open, the bridge's helper holds Bluehill's only API connection, all the
 time, idle or not. Nothing else at this PC uses Bluehill's API today (as far as is known); if something ever must
 (Instron's own tools, a second translator), the bridge would have to let go when idle and attach per study. Not now.
+
+**labt 2026.12.12.4-5 taken in, instront 2026.12.12.9 (copier update; 2026-12-12 afternoon).** labt took in what
+instront sent: the watcher (point 3: `Bridge(watch=...)` with a lock against verbs, `publish`, "as of" in the
+window), `on_end` (Bluehill's one connection released when the bridge stops), the status verb calling itself (point
+2: `local()` for the bridge's verbs, `connect()` for everything else), "running, running", NaN, monotonic durations,
+`--close-after` on a facility PC, the reporting rules in the template's `INSTRUCTIONS`, the light MCP start, and
+long lists compacted (`lab_translator.compact`). With ftirt's: `order`, the admin's `diagnostics`, dialogs refusing
+commands, `left_changed` (the whole state compared before and after a request). How instront fits them:
+- `Instron.snapshot()`: state, sample, tested, locked, security, user, each channel's unit (no live values).
+  instront changes nothing in Bluehill, so a `left_changed` is the operator's change during the request.
+- `Instron.dialogs()` is empty: Bluehill's API calls back when a dialog opens (the helper answers it None), not when
+  it closes, so an open dialog cannot be told from an answered one. Refusing on the last reported dialog would block
+  every request after the first dialog. R8 shows what a dialog looks like through the API; then decide.
+- `results` tables are kept whole in MCP answers: labt's `compact` cuts every list over 30, which for a sample of
+  more than 30 specimens would drop specimens and, with `which: both`, the statistics rows at the end.
+  **For labt**: `compact` needs a way to leave tables whole (a key list, or only lists of numbers or of rows with
+  a time); instront does it by taking the tables out before `compact.answer` and putting them back.
+- labt's `test_guards.py` is the template's on `wait`/`move`; instront's copy runs the same guards on `read`,
+  `results` and `diagnostics` (it will conflict at each `copier update` until the template's guards take the kinds
+  from the project).

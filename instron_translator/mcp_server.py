@@ -31,8 +31,9 @@ yourself: they bypass instront's checks and the operator. If no tool does it, sa
 
 Workflow: study_format once; instrument (Bluehill's state, whether a sample is open, the channels with their units;
 report its warnings, such as a dialog waiting in Bluehill); write {name: study}; validate_studies and fix every error
-(each says the fix); run_studies; study_status(request, wait_s=40) until it ends. A study Bluehill's state does not
-allow now (no sample open, a test running) ends incomplete with not_possible: tell the person what to do in Bluehill.
+(each says the fix); run_studies with order (the names in the order they run: they may reach instront sorted
+alphabetically); study_status(request, wait_s=40) until it ends. A study Bluehill's state does not allow now (no
+sample open, a test running) ends incomplete with not_possible: tell the person what to do in Bluehill.
 
 Reporting: what the tools returned, and nothing presented as more than that.
 - Values in the unit Bluehill shows (returned with each value, e.g. KiloNewtons), as on Bluehill's screen; a
@@ -44,6 +45,12 @@ Reporting: what the tools returned, and nothing presented as more than that.
 - What to do in Bluehill: only what instront's answers say (a not_possible's text, a warning). Bluehill's menus, the
   method's procedure (balancing, zeroing, mounting) and its settings are not known to instront: anything you add is
   your suggestion, said as such, never as an instruction.
+- left_changed in a result: what differs in Bluehill from before the request (instront changes nothing: the operator
+  did, during the request): tell the person, word for word.
+- compacted in an answer: those lists are evenly spaced items of longer ones (shown of how many, the first and the
+  last among them; a read's count is readings_total, and the statistics in channels use every reading), the full
+  data in the request's results on the instrument PC: never present them as every value, nor compute a result from
+  them as if complete. A results table is never compacted.
 
 STOP: cancel, at once, whenever the person asks; never ask "are you sure" first.
 
@@ -74,6 +81,32 @@ def tool(fn):
     return server.tool()(_errors_said(fn))
 
 
+TABLE_KEYS = ("columns", "formatted", "values", "specimens")    # a results table: its rows are specimens, not a series
+
+
+def _compacted(out: dict) -> dict:
+    """Long lists (a read's readings) cut to evenly spaced items, said in `compacted` (labt's compact); the full data
+    stays in the request's folder and in the CLI's answer. A results table is kept whole: its rows are specimens and
+    its last rows the statistics, which evenly spaced items would drop."""
+    from lab_translator import compact
+    if not isinstance(out, dict):
+        return out
+    kept = {}
+    res = out.get("results")
+    if isinstance(res, dict):
+        res = dict(res)
+        for name, r in res.items():
+            if isinstance(r, dict) and any(k in r for k in TABLE_KEYS) and "readings" not in r:
+                kept[name] = r
+                res[name] = {}
+        out = {**out, "results": res}
+    f = api.STORE.find(out.get("request")) if out.get("request") else None
+    new = compact.answer(out, full_in=str(f) if f else None)
+    if kept:
+        new["results"] = {**new["results"], **kept}
+    return new
+
+
 def wait_cap(limit: float) -> float:
     """In a facility session a tool answers within labt's TOOL_WAIT_S (labt-client gives up after 70 s)."""
     from lab_translator import sessions
@@ -89,10 +122,10 @@ def study_format(kind: str = "") -> dict:
 
 
 @tool
-def validate_studies(studies: dict) -> dict:
+def validate_studies(studies: dict, order: list[str] | None = None) -> dict:
     """Static checks of {name: study}: {ok, studies: {name: {ok, kind, errors (each says the fix), estimate_s}},
-    order, minutes, errors}."""
-    return api.validate_request(studies)
+    order, minutes, errors}. order: the names in the order they run (as run_studies')."""
+    return api.validate_request(studies, order)
 
 
 @tool
@@ -103,40 +136,20 @@ def instrument() -> dict:
     return api.instrument()
 
 
-MCP_READINGS_MAX = 30
-
-
-def _compact_status(out: dict) -> dict:
-    """Keep MCP tool responses lean: compact long `readings` arrays (>30 points) to evenly spaced samples while
-    leaving `channels` statistics, `readings_total`, `results.json`, and `api.study_status()` untouched."""
-    results = out.get("results")
-    if not isinstance(results, dict):
-        return out
-    compacted = None
-    for name, res in results.items():
-        if isinstance(res, dict) and isinstance(res.get("readings"), list) and len(res["readings"]) > MCP_READINGS_MAX:
-            if compacted is None:
-                compacted = dict(results)
-            rows = res["readings"]
-            n = len(rows)
-            idx = [round(i * (n - 1) / (MCP_READINGS_MAX - 1)) for i in range(MCP_READINGS_MAX)]
-            compacted[name] = {**res, "readings": [rows[i] for i in idx], "readings_compacted": True,
-                               "readings_shown": MCP_READINGS_MAX}
-    return {**out, "results": compacted} if compacted is not None else out
-
-
 @tool
-def run_studies(studies: dict, wait_s: float = 40) -> dict:
+def run_studies(studies: dict, order: list[str] | None = None, wait_s: float = 40) -> dict:
     """Validate {name: study} and start the request in its own process; returns within wait_s (<= 45) with the
-    request id and its progress (or awaiting_confirmation, or the refusal with every error)."""
-    return _compact_status(api.run_studies(studies, wait_s=min(float(wait_s), wait_cap(45)), by="chat"))
+    request id and its progress (or awaiting_confirmation, or the refusal with every error). order: the names in the
+    order they run; give it whenever the order matters: the names may reach instront sorted alphabetically, and
+    without order they run as they arrive."""
+    return _compacted(api.run_studies(studies, wait_s=min(float(wait_s), wait_cap(45)), by="chat", order=order))
 
 
 @tool
 def study_status(request: str, wait_s: float = 40) -> dict:
     """Progress (state, stage, study i of n) or, once it ended, each study's result and what was put back.
     awaiting_confirmation when the go-ahead waits. Waits up to wait_s (<= 50) for a change."""
-    return _compact_status(api.study_status(request, wait_s=min(float(wait_s), wait_cap(50))))
+    return _compacted(api.study_status(request, wait_s=min(float(wait_s), wait_cap(50))))
 
 
 @tool

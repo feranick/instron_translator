@@ -12,7 +12,10 @@ from conftest import until
 STUDIES = {"now": {"kind": "read"}, "t": {"kind": "results"}}         # no kind needs the go-ahead yet
 
 
-def test_the_session_hosts_the_bridge_one_at_a_time():
+def test_the_session_hosts_the_bridge_one_at_a_time(monkeypatch):
+    from instron_translator import instrument
+    closed = []
+    monkeypatch.setattr(instrument, "close", lambda: closed.append(True))     # Bluehill's one connection let go
     h = bridge.host()
     assert h.start(poll=0.02)
     c = Client("instront", config.bridge_dir())
@@ -20,9 +23,6 @@ def test_the_session_hosts_the_bridge_one_at_a_time():
     assert c.heartbeat()["kind"] == "session" and bridge.Link().call("ping", timeout_s=5)["mode"] == "sim"
     second = bridge.host()
     assert not second.start() and "a session" in second.error
-    closed = []
-    orig_close = h.bridge.link.close
-    h.bridge.link.close = lambda: (closed.append(True), orig_close())[1]
     assert h.end_when_free() and not h.serving() and closed == [True]
 
 

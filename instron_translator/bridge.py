@@ -13,16 +13,18 @@ Bluehill's state, the request and STOP, and ending the session ends it.
   instront bridge status | ping         its heartbeat | one round trip through it
   instront bridge [--sim]               the bridge alone, in this console: tests and diagnosis
 
-Verbs: `ping` (a round trip, nothing touched) and Bluehill's ops (`hello`, `status`, `read`, `results`, `units`),
-each passed to the helper (or to SimBluehill in sim mode); a failure is an answer ({ok: false, error, code}: Bluehill's
-own words), never a crash of the bridge. All tier 0: nothing here sets or moves. A watcher asks Bluehill's status
-every WATCH_S while the bridge is idle, so the heartbeat (`info`) and the session window show Bluehill's state, the
-sample, force and displacement, and a dialog waiting, without the window ever calling Bluehill (labt's sessionui).
+Verbs: `ping` (a round trip, nothing touched), `snapshot` (labt's: everything Bluehill shows, for `instront probe`),
+and Bluehill's ops (`hello`, `status`, `read`, `results`, `units`), each passed to the helper that `instrument.local()`
+keeps (or to SimBluehill in sim mode); a failure is an answer ({ok: false, error, code}: Bluehill's own words), never a
+crash of the bridge. All tier 0: nothing here sets or moves. labt's watcher asks Bluehill's status every WATCH_S while
+no verb runs (`watch`), so the heartbeat and the session window show Bluehill's state, the sample, force and
+displacement, and a dialog it reported, without the window ever calling Bluehill (labt's sessionui); `read` and
+`status` publish what they read, so the window stays live during a request. When the bridge stops, the helper is
+closed (labt's Host `on_end`): Bluehill takes one API client at a time (planning.md P3).
 """
 from __future__ import annotations
 
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -36,107 +38,115 @@ SHOWN = ("Force", "Displacement")   # the channels the heartbeat (and the sessio
 
 
 def link(sim: bool | None = None):
-    """What the bridge's verbs talk to: the Bluehill helper (a child process), or the simulated Bluehill."""
-    from . import bluehill
+    """What the bridge's verbs talk to: the helper instrument.local() keeps, or the simulated Bluehill."""
+    from . import bluehill, instrument
     sim = config.simulated() if sim is None else sim
-    return bluehill.SimBluehill() if sim else bluehill.HelperProcess(log=config.bridge_dir() / "helper.log")
+    return bluehill.SimBluehill() if sim else instrument.local().link
 
 
-def verbs(lk) -> dict:
-    """What the bridge does: `ping`, and Bluehill's ops passed to `lk`. A failure is an answer, in Bluehill's words."""
+def summary(st: dict) -> dict:
+    """What the heartbeat carries of a `status` answer, for the session window."""
+    ch = {c.get("name"): c for c in st.get("channels") or []}
+    dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
+    out = {"reachable": True, "why": "attached to Bluehill", "state": st.get("state"),
+           "sample_open": st.get("sample_open"), "tested": st.get("tested"),
+           "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch}}
+    if dialogs:
+        out["dialog"] = dialogs[-1].get("text")
+    return out
+
+
+def verbs(lk=None, shown: dict | None = None) -> dict:
+    """What the bridge does: `ping`, `snapshot`, and Bluehill's ops passed to `lk` (default: link()). A failure is
+    an answer, in Bluehill's words. `status` and `read` publish what they read (labt's ctx.publish); `shown`: the
+    values last shown, shared with the watcher, so a read of some channels keeps the others in the window."""
     from lab_translator import bridge
+    from . import instrument
     from .bluehill import ALLOWANCE_S, OPS, BluehillError
+    lk = link() if lk is None else lk
+    shown = {} if shown is None else shown
 
     def ping(ctx):
         return {"pong": time.time(), "version": __version__, "mode": config.mode()}
 
+    def publish(ctx, name, args, result):
+        try:
+            if name == "status" and isinstance(result, dict):
+                sm = summary(result)
+                shown.update(sm["values"])
+                ctx.publish({**sm, "values": dict(shown)})
+            elif name == "read" and isinstance(result, dict):
+                vals = {v.get("name"): [v.get("value"), v.get("unit")] for v in result.get("values") or []
+                        if v.get("name") in SHOWN}
+                if vals:
+                    shown.update(vals)
+                    ctx.publish({"values": dict(shown), "state": result.get("state")})
+        except Exception:  # noqa: BLE001 - the window's view never fails a verb
+            pass
+
     def op(name):
         def fn(ctx):
             try:
-                return {"ok": True, "result": lk.call(name, ctx.args, timeout_s=max(1.0, ctx.remaining() - 1.0))}
+                r = lk.call(name, ctx.args, timeout_s=max(1.0, ctx.remaining() - 1.0))
             except BluehillError as ex:
                 return {"ok": False, "error": str(ex), "code": ex.code}
+            publish(ctx, name, ctx.args, r)
+            return {"ok": True, "result": r}
         return fn
 
-    out = {"ping": bridge.Verb(ping, 5, tier=0, doc="a round trip: nothing touched")}
+    def snapshot(ctx):
+        inst = instrument.Instron(lk, simulated=config.simulated())
+        return {"snapshot": inst.snapshot(), "dialogs": inst.dialogs()}
+
+    out = {"ping": bridge.Verb(ping, 5, tier=0, doc="a round trip: nothing touched"),
+           "snapshot": bridge.Verb(snapshot, 60, tier=0, doc="everything Bluehill shows, and its dialogs")}
     out.update({name: bridge.Verb(op(name), ALLOWANCE_S[name], tier=0, doc=f"Bluehill: {name}") for name in OPS})
     return out
 
 
-class Watch:
-    """Bluehill's status every WATCH_S while the bridge is idle, kept for `info` (the heartbeat): never on the
-    heartbeat's thread (an op would wait behind a running verb and leave the heartbeat stale)."""
+def watcher(lk, shown: dict | None = None):
+    """labt's watcher's function: Bluehill's state, the sample, force and displacement (a brief status: no process
+    scan, only SHOWN), every WATCH_S while no verb runs; a failure is a reading too ({reachable: false, why})."""
+    from .bluehill import BluehillError
 
-    def __init__(self, lk):
-        self.lk, self.last = lk, {"reachable": None, "why": "not looked at yet"}
-
-    def summary(self, st: dict) -> dict:
-        ch = {c.get("name"): c for c in st.get("channels") or []}
-        dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
-        out = {"reachable": True, "why": "attached to Bluehill", "state": st.get("state"),
-               "sample_open": st.get("sample_open"), "tested": st.get("tested"), "at": round(time.time(), 1),
-               "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch}}
-        if dialogs:
-            out["dialog"] = dialogs[-1].get("text")
-        return out
-
-    def look(self) -> dict:
-        from .bluehill import BluehillError
+    def look() -> dict:
         try:
-            self.last = self.summary(self.lk.call(
-                "status", {"values": True, "brief": True, "channels": list(SHOWN), "events": 10}, timeout_s=25))
+            sm = summary(lk.call("status", {"values": True, "brief": True, "channels": list(SHOWN), "events": 10},
+                                 timeout_s=25))
         except BluehillError as ex:
-            self.last = {"reachable": False, "why": str(ex), "code": ex.code, "at": round(time.time(), 1)}
-        return self.last
+            return {"reachable": False, "why": str(ex), "code": ex.code}
+        if shown is not None:
+            shown.update(sm["values"])
+        return sm
+    return look
 
-    def run(self, b) -> None:
-        while not b.stopped.is_set():
-            if b.state == "idle":
-                try:
-                    self.look()
-                except Exception as ex:  # noqa: BLE001 - the watcher never ends the bridge
-                    self.last = {"reachable": False, "why": f"{type(ex).__name__}: {ex}"[:300]}
-            b.stopped.wait(WATCH_S)
 
-    def info(self) -> dict:
-        return dict(self.last)
+def info() -> dict:
+    """Before the watcher's first reading (its readings go over this in the heartbeat)."""
+    return {"reachable": None, "why": "not looked at yet", "dialogs": []}
 
 
 def make(sim: bool | None = None, kind: str = "console"):
-    """The bridge with its link and its watcher (started with it)."""
+    """The bridge, its verbs on the helper instrument.local() keeps, and labt's watcher on it."""
     from lab_translator import bridge
     if sim:
         import os
         os.environ["INSTRONT_MODE"] = "sim"
-    lk = link()
-    watch = Watch(lk)
-    b = bridge.Bridge("instront", verbs(lk), config.bridge_dir(), version=__version__, info=watch.info,
-                      mode="sim" if config.simulated() else "bluehill", kind=kind)
-    b.link, b.watcher = lk, watch
-    threading.Thread(target=watch.run, args=(b,), name="instront-bridge-watch", daemon=True).start()
+    lk, shown = link(), {}
+    b = bridge.Bridge("instront", verbs(lk, shown), config.bridge_dir(), version=__version__, info=info,
+                      dialogs=lambda: [], watch=watcher(lk, shown), every_s=WATCH_S, mode="sim" if config.simulated() else "bluehill", kind=kind)
+    b.link = lk
     return b
 
 
 def host():
-    """The bridge as the session window hosts it (labt's bridge.Host): ending waits for a running request and closes
-    the Bluehill helper so Bluehill's one API slot is freed cleanly."""
+    """The bridge as the session window hosts it (labt's bridge.Host): ending waits for a running request, then
+    releases Bluehill's one API connection (instrument.close, labt's on_end)."""
     from lab_translator import bridge
     from lab_translator.lock import InstrumentLock
-
-    class _Host(bridge.Host):
-        def stop(self, timeout: float = 5.0) -> bool:
-            try:
-                return super().stop(timeout)
-            finally:
-                self.bridge.link.close()
-
-        def end_when_free(self, timeout: float = bridge.END_WAIT_S) -> bool:
-            try:
-                return super().end_when_free(timeout)
-            finally:
-                self.bridge.link.close()
-
-    return _Host(make(kind="session"), holding=lambda: InstrumentLock(config.lock_path()).holder())
+    from . import instrument
+    return bridge.Host(make(kind="session"), holding=lambda: InstrumentLock(config.lock_path()).holder(),
+                       on_end=instrument.close)
 
 
 def serve(sim: bool | None = None, out=print) -> int:
@@ -150,7 +160,8 @@ def serve(sim: bool | None = None, out=print) -> int:
         return bridge.main_serve(b, lifecycle=LIFE, holding=lambda: InstrumentLock(config.lock_path()).holder(),
                                  out=out, start_hint="")
     finally:
-        b.link.close()
+        from . import instrument
+        instrument.close()
 
 
 def command() -> tuple[str, str]:

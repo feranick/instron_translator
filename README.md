@@ -33,6 +33,7 @@ pytest -q tests                     # on the simulated instrument
 | the instrument PC | `instront-setup-<version>.exe` from the releases (https://github.com/feranick/instron_translator/releases): `INSTALL.md` |
 | a chat on the instrument PC or over SSH | `instront-mcp` (stdio); `instront connect` gives the Claude app's entry for another computer |
 | the session window at the PC (the bridge to Bluehill, the request, the go-ahead, STOP) | `instront session`; `instront bridge start` (from SSH), `bridge status`, `bridge ping` |
+| a probe at the PC (everything readable, as JSON, to paste) | `instront probe` |
 | a facility user's chat | `instront session` at the PC, then labt-client pairs (labt's USER_GUIDE) |
 | the command line | `instront --help` |
 | the session window at the PC (the bridge to Bluehill, the request, STOP) | `instront session`; `instront bridge start` (from SSH), `bridge status`, `bridge ping` |

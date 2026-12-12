@@ -2,8 +2,13 @@
 
 The Instron is driven by Bluehill Universal; instront reaches Bluehill through its API (bluehill.py: a helper in
 Bluehill's desktop session, behind labt's bridge). `Instron` holds what the verbs mean (which channels, how often, what
-a result is) over a `link` that answers Bluehill's ops: the bridge on the instrument PC (`INSTRONT_MODE=instrument`),
-or `SimBluehill` (`INSTRONT_MODE=sim`, any computer). So the simulator runs every line here but the link.
+a result is) over a `link` that answers Bluehill's ops. So the simulator runs every line here but the link.
+
+Two ways to it (labt's template): `local()`, the Instron over the helper itself, which only the bridge uses (in
+Bluehill's session; Bluehill takes one API client at a time, so one helper, kept here, released by `close()` when the
+bridge stops); `connect()`, what the CLI, the MCP server and the runner use: the Instron over the bridge
+(bluehill.BridgeLink). A bridge verb never calls `connect()`: that would be the bridge calling itself. In sim mode both
+are the Instron over `SimBluehill` (any computer, no bridge).
 
 This version reads only (planning.md 2): live readings, and the results of the sample the operator has open in
 Bluehill. Nothing moves; tests, samples and Bluehill's dialogs stay with the operator, in Bluehill.
@@ -35,7 +40,10 @@ READINGS_KEPT = 600                     # a long read keeps this many readings (
 
 
 class Instron:
-    """The verbs instront uses, over a link to Bluehill (bluehill.BridgeLink, or bluehill.SimBluehill)."""
+    """The verbs instront uses, over a link to Bluehill (bluehill.HelperProcess in the bridge, bluehill.BridgeLink
+    elsewhere, or bluehill.SimBluehill)."""
+
+    VOLATILE = ("at", "events", "events.*")        # snapshot keys that change by themselves: not compared
 
     def __init__(self, link, simulated: bool = False):
         self.link, self.simulated = link, simulated
@@ -71,6 +79,24 @@ class Instron:
             out["warnings"] = [f"Bluehill showed a dialog at {dialogs[-1].get('t')}: {dialogs[-1].get('text')} "
                                "(the operator answers it in Bluehill)"]
         return out
+
+    def snapshot(self) -> dict:
+        """Everything Bluehill shows that a request could change, read only (labt's runner compares it before and
+        after a request; `diagnostics` and `instront probe` return it): its state, the sample, locked, security, the
+        user, and each channel by name with its unit. No live values: they change by themselves."""
+        st = self.link.call("status", {"values": False}, timeout_s=30)
+        return {"reachable": True, "state": st.get("state"), "sample_open": st.get("sample_open"),
+                "tested": st.get("tested"), "specimen_under_test": st.get("specimen_under_test"),
+                "locked": st.get("locked"), "security": st.get("security"), "user": st.get("user"),
+                "channels": {c.get("name"): c.get("unit") for c in st.get("channels") or []}}
+
+    def dialogs(self) -> list:
+        """Bluehill's open dialogs, which labt's runner and bridge refuse to send commands into. Bluehill's API
+        reports a dialog as an event when it opens (the helper answers it None: it stays the operator's), not that it
+        closed, so instront cannot say one is still open (TESTING.md R8 will show what a dialog looks like): none
+        here. Nothing instront sends changes Bluehill in this version; `status` and the session window show the
+        last dialog Bluehill reported."""
+        return []
 
     def read(self, channels: list[str] | None, seconds: float, every_s: float, stopped) -> dict:
         """Live readings of `channels` (default: every physical one), each `every_s` for `seconds` (0: one reading):
@@ -131,6 +157,28 @@ class Instron:
     def restore(self, before: dict) -> dict:
         """Nothing to put back: this version changes nothing in Bluehill."""
         return {"changed": "nothing (read only)"}
+
+
+_HELPER = None                          # the helper local() keeps: Bluehill's one API connection
+
+
+def local() -> Instron:
+    """The Instron over the helper (in the bridge, in Bluehill's session), or over the simulated Bluehill."""
+    global _HELPER
+    if config.simulated():
+        return Instron(bluehill.SimBluehill(), simulated=True)
+    if _HELPER is None:
+        _HELPER = bluehill.HelperProcess(log=config.bridge_dir() / "helper.log")
+    return Instron(_HELPER)
+
+
+def close() -> None:
+    """Release Bluehill's one API connection (labt's Host calls it once the bridge stopped): the helper quits; a
+    later local() starts a new one."""
+    global _HELPER
+    h, _HELPER = _HELPER, None
+    if h is not None:
+        h.close()
 
 
 def connect() -> Instron:

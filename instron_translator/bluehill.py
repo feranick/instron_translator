@@ -298,7 +298,8 @@ class SimBluehill:
             off = not s.get("extensometer", True)
             wanted = {str(x).lower() for x in (args.get("channels") or [])}
             chans = [row for row in SIM_CHANNELS if not wanted or row[0].lower() in wanted]
-            out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample, "events": [],
+            out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample,
+                   "events": list(s.get("events") or [])[-int(args.get("events", 20)):],     # sim_set(events=...)
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
                                  **(({"value": None, "error": SIM_NO_EXTENSOMETER} if off and n in STRAINS
                                      else {"value": v[n]}) if args.get("values", True) else {})}

@@ -23,7 +23,7 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 | R5 | `instront run examples/studies.json`, then `instront study-status <id> --wait 30` | each study's result | `finished`; `force_10s` 11 readings, Force's mean near the display; `table1` as in R2 (or `not_possible` saying to open a sample, if none is open) |
 | R6 | During R5's 10 s read: `instront cancel <id>` | the end | `stopped` within a second, `restored: nothing (read only)` |
 | R7 | Over SSH from another computer, the account logged on at the PC: End session in the window, then `instront bridge start` (it opens the session window, minimized, in the desktop session), `instront bridge status`, `instront instrument` | status; the window at the PC | the window open at the PC, its bridge alive, Bluehill reached from SSH (P4) |
-| R8 | With the session window open, a dialog in Bluehill (e.g. its close button (X): leave the question up); `instront instrument` | `warnings`; the window's "Bluehill asks" row | the dialog named in both; Bluehill's dialog untouched, still the operator's |
+| R8 | (2026-12-12 02:53: not yet: closing Bluehill from its home screen asked nothing; try when closing a sample after R2) With the session window open, a dialog in Bluehill (e.g. its close button (X): leave the question up); `instront instrument` | `warnings`; the window's "Bluehill asks" row | the dialog named in both; Bluehill's dialog untouched, still the operator's |
 
 ## Phase 4: a chat in single mode
 

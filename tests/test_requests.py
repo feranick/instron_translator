@@ -111,7 +111,7 @@ def test_stop_ends_it_at_once():
     st = until(ended(r["request"]), timeout=5)
     assert st["state"] == "stopped" and st["stopped_from"] == "test"
     assert not st["results"]["long"]["complete"] and "STOP while reading" in st["results"]["long"]["stopped"]
-    assert st["results"]["next"] == {"complete": False, "skipped": "STOP before it started"}
+    assert st["results"]["next"] == {"complete": False, "skipped": "not started: STOP"}       # labt's wording
 
 
 def test_stop_before_the_first_study_still_says_each_study_s_fate(monkeypatch):
@@ -165,9 +165,13 @@ def test_mcp_compacts_long_readings_and_api_import_is_lazy():
     from instron_translator import mcp_server
     rows = [{"t_s": float(i), "Force": float(i)} for i in range(100)]
     raw = {"ok": True, "state": "finished", "results": {"r": {"complete": True, "readings": rows, "readings_total": 100}}}
-    out = mcp_server._compact_status(raw)
-    assert len(out["results"]["r"]["readings"]) == mcp_server.MCP_READINGS_MAX
-    assert out["results"]["r"]["readings_compacted"] is True and out["results"]["r"]["readings_total"] == 100
+    table = {"complete": True, "columns": ["Specimen", "Max Force"],
+             "formatted": [["Specimen", "Max Force"]] + [[str(i), "1.0"] for i in range(40)] + [["Mean", "1.0"]]}
+    raw["results"]["t"] = table
+    out = mcp_server._compacted(raw)
+    assert len(out["results"]["r"]["readings"]) == 30 and out["results"]["r"]["readings_total"] == 100
+    assert out["compacted"] == {"results.r.readings": {"shown": 30, "of": 100}} and "never" in out["compacted_note"]
+    assert out["results"]["t"] == table                         # a results table whole: specimens, then statistics
     assert out["results"]["r"]["readings"][0]["t_s"] == 0.0 and out["results"]["r"]["readings"][-1]["t_s"] == 99.0
     assert len(raw["results"]["r"]["readings"]) == 100          # original untouched
     root = Path(__file__).resolve().parents[1]
