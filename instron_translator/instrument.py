@@ -63,7 +63,8 @@ class Instron:
         dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
         out.update(reachable=True, state=st.get("state"), sample_open=st.get("sample_open"),
                    tested=st.get("tested"), specimen_under_test=st.get("specimen_under_test"),
-                   channels=[{k: c.get(k) for k in ("name", "value", "unit", "type")} for c in st.get("channels", [])],
+                   channels=[{k: c.get(k) for k in ("name", "value", "unit", "type", "error") if k != "error" or c.get(k)}
+                             for c in st.get("channels", [])],
                    bluehill={k: st.get(k) for k in ("locked", "security", "user", "api_assembly", "helper")},
                    events=(st.get("events") or [])[-10:])
         if dialogs:
@@ -75,7 +76,7 @@ class Instron:
         """Live readings of `channels` (default: every physical one), each `every_s` for `seconds` (0: one reading):
         each channel's unit, count, last, mean, std, min, max; the readings themselves (up to READINGS_KEPT)."""
         t0 = time.monotonic()
-        rows, units, states, n = [], {}, set(), 0
+        rows, units, states, n, errors = [], {}, set(), 0, {}
         while True:
             if stopped():
                 raise Stopped("STOP while reading")
@@ -86,6 +87,8 @@ class Instron:
             for v in r.get("values", []):
                 row[v["name"]] = v.get("value")
                 units[v["name"]] = v.get("unit")
+                if v.get("error"):                  # this channel could not be read now; the others were
+                    errors[v["name"]] = v["error"]
             rows.append(row)
             n += 1
             nxt = n * every_s
@@ -101,11 +104,16 @@ class Instron:
             ok = a[np.isfinite(a)]
             stats[name] = {"unit": unit, "n": int(ok.size), "last": float(ok[-1]) if ok.size else None,
                            **({"mean": float(ok.mean()), "std": float(ok.std(ddof=1)) if ok.size > 1 else 0.0,
-                               "min": float(ok.min()), "max": float(ok.max())} if ok.size else {})}
+                               "min": float(ok.min()), "max": float(ok.max())} if ok.size else {}),
+                           **({"error": errors[name]} if name in errors else {})}
         kept = rows if len(rows) <= READINGS_KEPT else \
             [rows[i] for i in np.linspace(0, len(rows) - 1, READINGS_KEPT).round().astype(int)]
-        return {"channels": stats, "readings": kept, "readings_total": len(rows),
-                "seconds": round(time.monotonic() - t0, 2), "bluehill_state": sorted(s for s in states if s)}
+        out = {"channels": stats, "readings": kept, "readings_total": len(rows),
+               "seconds": round(time.monotonic() - t0, 2), "bluehill_state": sorted(s for s in states if s)}
+        if errors:
+            out["warnings"] = [f"{n} could not be read ({e}): its values are missing; the other channels were read"
+                               for n, e in errors.items()]
+        return out
 
     def results(self, table: int, which: str) -> dict:
         """The results table of the sample open in Bluehill: as Bluehill shows it (`formatted`, its first row the

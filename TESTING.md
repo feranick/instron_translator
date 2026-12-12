@@ -16,7 +16,7 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 
 | | Do | Look at | Passed when |
 |---|---|---|---|
-| R1 | Bluehill on its home screen. In a console in that session: `instront helper probe > probe_home.json` | `hello`, `status`, `read`, `units` | attached (`connected`), x86, `state` BluehillHome, the 5 channels and their units as Bluehill shows them, each value equal to Bluehill's display within its last digit; the unit names kept (P5) |
+| R1 | (2026-12-12, the frame off: **passed** for force and displacement; strains need the video extensometer; planning.md 1.5) Bluehill on its home screen. In a console in that session: `instront helper probe > probe_home.json` | `hello`, `status`, `read`, `units` | attached (`connected`), x86, `state` BluehillHome, the 5 channels and their units as Bluehill shows them, each value equal to Bluehill's display within its last digit; the unit names kept (P5) |
 | R2 | Open a saved sample with tested specimens (Test > Continue a sample). `instront helper probe --table 1 > probe_t1.json`, then `--table 2` | `results` | the tested count, the headings (`formatted[0]`) and 2-3 values per row equal to Bluehill's results table; the labels; table 2 present or the error it gives (P2) |
 | R3 | Close Bluehill, `instront helper probe`; reopen it, probe again | `status` | closed: "Bluehill is not running in this desktop session"; reopened: attached again, no restart of anything else (P3) |
 | R4 | Start > instront > instront bridge (or `instront bridge` in a console of that session); in another console `instront bridge status`, `instront bridge ping`, `instront instrument` | heartbeat, round trip, status | alive; round trip under 0.5 s (P6); `instrument` the same as R1 |

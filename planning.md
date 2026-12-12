@@ -80,12 +80,34 @@ instront (CLI, MCP server, runner; over SSH too)
 | | What | How | Found |
 |---|---|---|---|
 | P0 | the kit's status probe | `Get-BluehillApiStatus.ps1` | 2026-12-10: see 1.1 |
-| P1 | the helper builds and attaches | `instront helper build`; `instront helper probe` | 2026-12-11 20:37, instront-setup 2026.12.11.3 (Python 3.14.10, Tk 9.0): **built** against the PC's Bluehill.API.dll in 6 s (`helper\1a986c91a5a4`): the stand-in's signatures match. 20:42 probe: the helper runs **x86**, loads the API **4.43.31535.0**, answers every op; **not attached**: no Bluehill in its session (3), `BluehillNotRunning`. Since 2026.12.11.4 the helper names the session Bluehill runs in, if another (`BluehillInOtherSession`) |
+| P1 | the helper builds and attaches | `instront helper build`; `instront helper probe` | 2026-12-11 20:37, instront-setup 2026.12.11.3 (Python 3.14.10, Tk 9.0): **built** against the PC's Bluehill.API.dll in 6 s (`helper\1a986c91a5a4`): the stand-in's signatures match. 20:42 probe: x86, the API **4.43.31535.0**, every op answered; no Bluehill in its session (3). **2026-12-12 01:26, Bluehill open, the frame off: attached** (session 5, 4 s): see 1.5 |
 | P2 | results with a saved sample open: count, headings, rows' shape, table 2 | `instront helper probe --table 1` (and 2) | |
 | P3 | Bluehill closed and reopened: the helper attaches to the new one | probe, close/reopen Bluehill, probe | |
 | P4 | the bridge started from SSH (Interactive scheduled task) reaches Bluehill | `instront bridge start` over SSH; `instront instrument` | |
 | P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | 2026-12-11 20:42: **463** names, from `InvalidUnit`, `NoUnit`, `Percent`; e.g. `Millimeters`, `Newtons`, **`KiloNewtons`** (capital N: the simulator had `Kilonewtons`, fixed in 2026.12.11.4), `MegaPascals`, `MillimetersPerMinute`. Values stay in the unit Bluehill shows; a conversion, if ever, by these names |
 | P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | |
+
+### 1.5 Found at the PC, 2026-12-12 01:26 (Bluehill open, the frame off, its emergency stop on)
+
+- **R1, the frame off: passed for force and displacement.** Bluehill's screen showed Displacement -19.1878 mm and
+  Force -.0116 kN; instront read -19.187835693359375 `Millimeters` and -0.011654205322265625 `KiloNewtons` (the
+  same, to the digits shown). State `BluehillHome`, no sample, security off, no user. Time reads 0.
+- **The strains fail without the video extensometer.** "Digital Strain 1/2" are the video extensometer's
+  (`NonStandard`, slots 13 and 14); Bluehill's event log: "unable to communicate with the video extensometer".
+  Reading them fails; Bluehill's message, read whole: "Error in Console: StartTest. The units may be incorrect."
+  (UnknownError). It names StartTest but comes from reading a value (GetMeasurementData): "Console" is the frame's
+  controller; nothing can start (the frame is disabled, the emergency stop on), and instront calls no StartTest.
+  To check with the frame on: reading Force and Displacement alone never gives it.
+  - 2026.12.12.1: one channel that cannot be read no longer fails the read: its values are missing, with
+    Bluehill's words (`error`) and a warning; the other channels are read. The status shows each channel's error.
+  - The helper takes Bluehill's words from a fault's Detail (the status showed only .NET's "See the Detail
+    property for exception details").
+- **The frame's own state is not in the API**: "Frame is disabled" and the emergency stop show in Bluehill's title
+  and event log only. The status log callback reports new events after the helper attaches; the two messages
+  already in the event log (01:26:13, 01:26:19) came before it (attached 01:26:49) and are not in `events`. R8
+  (a dialog reported) still to do. Before a kind that moves the frame, instront must learn the frame's state some
+  other way (a probe with the frame on: the state names; or the status log).
+- Bluehill's status bar: "Live machine" (not demo), no test type, sample and method closed.
 
 ## 2. The study kinds
 

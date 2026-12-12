@@ -57,6 +57,21 @@ def test_a_read_reports_each_channel_with_its_unit():
     assert InstrumentLock(config.lock_path()).holder() is None
 
 
+def test_a_channel_that_fails_does_not_sink_the_others():
+    """2026-12-12 at the PC: the video extensometer unreachable, its strains failed and the whole read with them."""
+    bluehill.sim_set(extensometer=False)
+    st = run({"r": {"kind": "read", "seconds": 1, "every_s": 0.5}})
+    r = st["results"]["r"]
+    assert st["state"] == "finished" and r["complete"]
+    assert r["channels"]["Force"]["n"] == 3 and r["channels"]["Displacement"]["n"] == 3
+    s1 = r["channels"]["Digital Strain 1"]
+    assert s1["n"] == 0 and s1["last"] is None and "Error in Console" in s1["error"]
+    assert any("Digital Strain 1 could not be read" in w for w in r["warnings"])
+    chans = {c["name"]: c for c in api.instrument()["instrument"]["channels"]}
+    assert chans["Digital Strain 2"]["value"] is None and "Error in Console" in chans["Digital Strain 2"]["error"]
+    assert "error" not in chans["Force"]
+
+
 def test_an_unknown_channel_is_not_possible_and_the_request_goes_on():
     st = run({"bad": {"kind": "read", "channels": ["Torque"]}, "good": {"kind": "read", "channels": ["Force"]}})
     assert st["state"] == "finished"

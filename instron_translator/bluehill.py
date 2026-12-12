@@ -238,8 +238,12 @@ class HelperProcess:
 SIM_CHANNELS = [("Displacement", "Millimeters", "Displacement", 1), ("Force", "KiloNewtons", "Force", 2),
                 ("Time", "Seconds", "Time", 0), ("Digital Strain 2", "Percent", "Strain2", 3),
                 ("Digital Strain 1", "Percent", "Strain1", 4)]
+# what Bluehill answered at the PC for a strain while the video extensometer could not be reached (2026-12-12)
+SIM_NO_EXTENSOMETER = "Bluehill: UnknownError: Error in Console: StartTest. The units may be incorrect."
+STRAINS = ("Digital Strain 2", "Digital Strain 1")
 SIM_DEFAULT = {
     "running": True, "state": "ReadyToStartTest", "displacement_mm": 116.24, "force_kN": -0.024,
+    "extensometer": True,                       # False: the strains fail, as at the PC without the video extensometer
     "specimens": [
         {"label": "A1", "max_force_kN": 4.912, "strain_at_max_pct": 12.31, "modulus_MPa": 2104.5},
         {"label": "A2", "max_force_kN": 5.034, "strain_at_max_pct": 11.87, "modulus_MPa": 2131.2},
@@ -291,10 +295,12 @@ class SimBluehill:
         state, sample = s["state"], s["state"] not in NO_SAMPLE
         if op == "status":
             v = self._values(s)
+            off = not s.get("extensometer", True)
             out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample, "locked": False,
                    "security": False, "user": "", "events": [],
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
-                                 **({"value": v[n]} if args.get("values", True) else {})}
+                                 **(({"value": None, "error": SIM_NO_EXTENSOMETER} if off and n in STRAINS
+                                     else {"value": v[n]}) if args.get("values", True) else {})}
                                 for n, u, t, c in SIM_CHANNELS]}
             if sample:
                 out.update(tested=len(s["specimens"]), specimen_under_test=len(s["specimens"]) + 1)
@@ -308,8 +314,14 @@ class SimBluehill:
                                     f"{', '.join(n for n, *_ in SIM_CHANNELS)}", "ChannelDoesNotExist")
             v = self._values(s)
             now = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
-            return {"state": state, "values": [{"name": names[w.lower()][0], "unit": names[w.lower()][1],
-                                                "value": v[names[w.lower()][0]], "t": now} for w in wanted]}
+            off = not s.get("extensometer", True)
+            out = []
+            for w in wanted:
+                n, u = names[w.lower()]
+                out.append({"name": n, "unit": u, "t": now, **({"value": None, "error": SIM_NO_EXTENSOMETER,
+                                                                "api_error": "UnknownError"} if off and n in STRAINS
+                                                               else {"value": v[n]})})
+            return {"state": state, "values": out}
         if op == "results":
             if not sample:
                 raise BluehillError(f"Bluehill shows no sample ({state}): open it in Bluehill (Test > Continue a "

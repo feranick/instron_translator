@@ -101,26 +101,46 @@ namespace Instront
             return d;
         }
 
-        static void Describe(Exception ex, Dictionary<string, object> answer, Link link)
+        // Bluehill's own words for a failure: a FaultException's text is only .NET's "See the Detail property for
+        // exception details"; Bluehill's error and message are in its Detail (2026-12-12, the strains at the PC).
+        public static string Text(Exception ex, out string code)
         {
+            code = null;
             var fault = ex as FaultException<BluehillServiceFault>;
-            if (fault == null && ex.InnerException != null)
+            if (fault == null)
                 fault = ex.GetBaseException() as FaultException<BluehillServiceFault>;
+            if (fault == null && ex is AggregateException)
+                foreach (var inner in ((AggregateException)ex).Flatten().InnerExceptions)
+                    if ((fault = inner as FaultException<BluehillServiceFault>) != null)
+                        break;
             if (fault != null && fault.Detail != null)
             {
-                answer["api_error"] = fault.Detail.APIError.ToString();
-                answer["error"] = "Bluehill: " + fault.Detail.APIError + ": " + fault.Detail.Message;
-                return;
+                code = fault.Detail.APIError.ToString();
+                return "Bluehill: " + fault.Detail.APIError + ": " + fault.Detail.Message;
             }
             var api = ex as ApiError;
             if (api != null)
             {
-                answer["api_error"] = api.Code;
-                answer["error"] = api.Message;
+                code = api.Code;
+                return api.Message;
+            }
+            Exception b = ex.GetBaseException();
+            return b.GetType().Name + ": " + b.Message;
+        }
+
+        static void Describe(Exception ex, Dictionary<string, object> answer, Link link)
+        {
+            string code;
+            string text = Text(ex, out code);
+            if (ex is FaultException || ex.GetBaseException() is FaultException || ex is ApiError)
+            {
+                if (code != null)
+                    answer["api_error"] = code;
+                answer["error"] = text;
                 return;
             }
             Exception b = ex.GetBaseException();
-            answer["error"] = b.GetType().Name + ": " + b.Message;
+            answer["error"] = text;
             if (b is CommunicationException || b is TimeoutException || b is ObjectDisposedException)
             {
                 answer["disconnected"] = true;   // Bluehill closed, or the channel faulted: the next op attaches again
@@ -370,8 +390,9 @@ namespace Instront
                         }
                         catch (Exception ex)
                         {
+                            string code;
                             c["value"] = null;
-                            c["error"] = ex.GetBaseException().Message;
+                            c["error"] = Program.Text(ex, out code);
                         }
                     }
                     channels.Add(c);
@@ -395,7 +416,7 @@ namespace Instront
         static object Try(Getter g)
         {
             try { return g(); }
-            catch (Exception ex) { return "unavailable: " + ex.GetBaseException().Message; }
+            catch (Exception ex) { string code; return "unavailable: " + Program.Text(ex, out code); }
         }
 
         static object Num(double v)
@@ -439,7 +460,20 @@ namespace Instront
                 var v = new Dictionary<string, object>();
                 v["name"] = m.MeasurementName;
                 v["unit"] = m.CurrentUnit.ToString();
-                v["value"] = Num(api.GetMeasurementData(m.MeasurementName, m.CurrentUnit).GetAwaiter().GetResult());
+                try
+                {
+                    v["value"] = Num(api.GetMeasurementData(m.MeasurementName, m.CurrentUnit).GetAwaiter().GetResult());
+                }
+                catch (FaultException ex)
+                {
+                    // this channel cannot be read now (2026-12-12: the video extensometer's strains, the extensometer
+                    // not reachable): the others are still read; a broken connection is not caught here
+                    string code;
+                    v["value"] = null;
+                    v["error"] = Program.Text(ex, out code);
+                    if (code != null)
+                        v["api_error"] = code;
+                }
                 v["t"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                 values.Add(v);
             }
