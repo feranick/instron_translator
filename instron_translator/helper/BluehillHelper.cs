@@ -234,6 +234,23 @@ namespace Instront
             return found;
         }
 
+        // Bluehill in other Windows sessions (another log-in, a second Remote Desktop session): the API cannot reach
+        // it from here, but saying where it is tells the person what to do (2026-12-11: the first probe at the PC).
+        static List<object> BluehillElsewhere()
+        {
+            int mine = Process.GetCurrentProcess().SessionId;
+            var found = new List<object>();
+            foreach (var p in Process.GetProcessesByName("Bluehill"))
+                if (p.SessionId != mine)
+                {
+                    var d = new Dictionary<string, object>();
+                    d["pid"] = p.Id;
+                    d["session"] = p.SessionId;
+                    found.Add(d);
+                }
+            return found;
+        }
+
         Dictionary<string, object> Hello()
         {
             var d = new Dictionary<string, object>();
@@ -252,6 +269,7 @@ namespace Instront
             foreach (var p in BluehillHere())
                 pids.Add(p.Id);
             d["bluehill_pids"] = pids;
+            d["bluehill_elsewhere"] = BluehillElsewhere();
             d["session"] = Process.GetCurrentProcess().SessionId;
             d["x86"] = IntPtr.Size == 4;
             d["connected"] = _api != null;
@@ -276,8 +294,19 @@ namespace Instront
             if (_api != null)
                 return _api;
             if (BluehillHere().Count == 0)
+            {
+                var elsewhere = new List<string>();
+                foreach (Dictionary<string, object> e in BluehillElsewhere())
+                    elsewhere.Add(e["session"].ToString());
+                if (elsewhere.Count > 0)
+                    throw new ApiError("BluehillInOtherSession", "Bluehill runs in another Windows session (" +
+                                       string.Join(", ", elsewhere.ToArray()) + "; this is session " +
+                                       Process.GetCurrentProcess().SessionId + "): run instront's bridge or probe " +
+                                       "in the session where Bluehill is open (its own desktop, not another log-in " +
+                                       "or Remote Desktop session)");
                 throw new ApiError("BluehillNotRunning",
                                    "Bluehill is not running in this desktop session: open Bluehill Universal at the PC");
+            }
             _events = new Events();
             _helper = new APIConnectionHelper();
             var api = _helper.EstablishConnection(_events, timeoutS).GetAwaiter().GetResult();

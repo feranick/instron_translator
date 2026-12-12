@@ -78,7 +78,7 @@ def test_through_the_bridge(served):
     assert st["reachable"] and st["bridge"]["alive"] and st["state"] == "ReadyToStartTest"
     assert {c["name"] for c in st["channels"]} >= {"Force", "Displacement"}
     r = served.read(["Force"], 1, 0.5, lambda: False)
-    assert r["readings_total"] == 3 and r["channels"]["Force"]["unit"] == "Kilonewtons"
+    assert r["readings_total"] == 3 and r["channels"]["Force"]["unit"] == "KiloNewtons"
     assert served.results(1, "results")["tested"] == 3
     bluehill.sim_set(state="BluehillHome")
     with pytest.raises(instrument.NotPossible, match="Continue a sample"):  # Bluehill's refusal crosses the bridge

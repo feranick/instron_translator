@@ -52,7 +52,7 @@ def test_a_read_reports_each_channel_with_its_unit():
     assert set(once["channels"]) == {"Displacement", "Force", "Time", "Digital Strain 2", "Digital Strain 1"}
     assert some["readings_total"] == 3 and set(some["channels"]) == {"Force", "Displacement"}
     f = some["channels"]["Force"]
-    assert f["unit"] == "Kilonewtons" and f["n"] == 3 and f["min"] <= f["mean"] <= f["max"]
+    assert f["unit"] == "KiloNewtons" and f["n"] == 3 and f["min"] <= f["mean"] <= f["max"]
     assert st["restored"] == {"changed": "nothing (read only)"}
     assert InstrumentLock(config.lock_path()).holder() is None
 

@@ -235,7 +235,7 @@ class HelperProcess:
 
 
 # ==================================================================== the simulated Bluehill (any computer)
-SIM_CHANNELS = [("Displacement", "Millimeters", "Displacement", 1), ("Force", "Kilonewtons", "Force", 2),
+SIM_CHANNELS = [("Displacement", "Millimeters", "Displacement", 1), ("Force", "KiloNewtons", "Force", 2),
                 ("Time", "Seconds", "Time", 0), ("Digital Strain 2", "Percent", "Strain2", 3),
                 ("Digital Strain 1", "Percent", "Strain1", 4)]
 SIM_DEFAULT = {
@@ -286,7 +286,7 @@ class SimBluehill:
             return {"helper": "sim", "api_assembly": "4.43.31535.0 (simulated)", "bluehill_pids": [4242] if s.get(
                 "running") else [], "connected": bool(s.get("running")), "x86": True}
         if op == "units":
-            return ["NoUnit", "Newtons", "Kilonewtons", "Millimeters", "Seconds", "Percent"]
+            return ["InvalidUnit", "NoUnit", "Percent", "Seconds", "Millimeters", "Newtons", "KiloNewtons"]   # 463 at the PC
         self._up(s)
         state, sample = s["state"], s["state"] not in NO_SAMPLE
         if op == "status":

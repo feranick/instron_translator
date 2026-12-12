@@ -6,8 +6,8 @@ What is decided, what is next, and what was found at the instrument (with the da
 
 - **Goal now: a chat talking to the Instron as early as possible** (Nicola, 2026-12-11); the bridge and the rest are
   refined after. So 2026.12.11.2 is **read only**: two kinds (`read`, `results`), no go-ahead, nothing moves.
-- Runs end to end on the simulator (20 tests, the helper's C# compiled and run with mono); **not yet run at the PC**:
-  the first session there is `TESTING.md` (phases 0, 1 and 4).
+- Runs end to end on the simulator (25 tests, the helper's C# compiled and run with mono). **Installed at the PC
+  2026-12-11** (instront-setup 2026.12.11.3, TESTING.md S1-S3: install.log clean, the helper built); phase 1 next.
 - labt pin moved to 2026.12.10.21 for `lab_translator.bridge` (and the release's `client.yml@` with it).
 - 2026.12.11.3: the Windows installer (step 9; INSTALL.md); the setup builds the Bluehill helper at the PC.
 
@@ -80,11 +80,11 @@ instront (CLI, MCP server, runner; over SSH too)
 | | What | How | Found |
 |---|---|---|---|
 | P0 | the kit's status probe | `Get-BluehillApiStatus.ps1` | 2026-12-10: see 1.1 |
-| P1 | the helper builds and attaches | `instront helper build`; `instront helper probe` | |
+| P1 | the helper builds and attaches | `instront helper build`; `instront helper probe` | 2026-12-11 20:37, instront-setup 2026.12.11.3 (Python 3.14.10, Tk 9.0): **built** against the PC's Bluehill.API.dll in 6 s (`helper\1a986c91a5a4`): the stand-in's signatures match. 20:42 probe: the helper runs **x86**, loads the API **4.43.31535.0**, answers every op; **not attached**: no Bluehill in its session (3), `BluehillNotRunning`. Since 2026.12.11.4 the helper names the session Bluehill runs in, if another (`BluehillInOtherSession`) |
 | P2 | results with a saved sample open: count, headings, rows' shape, table 2 | `instront helper probe --table 1` (and 2) | |
 | P3 | Bluehill closed and reopened: the helper attaches to the new one | probe, close/reopen Bluehill, probe | |
 | P4 | the bridge started from SSH (Interactive scheduled task) reaches Bluehill | `instront bridge start` over SSH; `instront instrument` | |
-| P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | |
+| P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | 2026-12-11 20:42: **463** names, from `InvalidUnit`, `NoUnit`, `Percent`; e.g. `Millimeters`, `Newtons`, **`KiloNewtons`** (capital N: the simulator had `Kilonewtons`, fixed in 2026.12.11.4), `MegaPascals`, `MillimetersPerMinute`. Values stay in the unit Bluehill shows; a conversion, if ever, by these names |
 | P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | |
 
 ## 2. The study kinds
@@ -130,3 +130,20 @@ come with the kinds that set or move; phase 5 (the facility) with the installer.
   stand-in Python (python.org unreachable from that sandbox): the staging (every dependency has cp314 Windows
   wheels, 79 MB) and the NSIS script compiled; the setup itself is first tried by the workflow.
 - The session window could host the bridge (as dsxt's does) so a facility session needs one window only.
+
+## 5. For labt (Nicola, 2026-12-11)
+
+**Build the infrastructure first.** In a new translator, the installer of the instrument PC and the way to the
+instrument's software (the bridge, even one that does not work yet) should come before the instrument's own kinds,
+not after them. NEW_TRANSLATOR.md has them late (the installer at step 9, after the phases at the instrument); instront
+found the order costly: the first try at the PC needs a clone, Python 3.14, labt from its tag and pip, and the
+installer then had to be written after the code it ships. With the installer and a stub bridge from the first days, the
+first visit to the instrument is: run the setup, start the bridge, probe; every later version reaches the PC the same
+way, and the release workflow tries the setup on every tag. Proposed for labt: the template ships the installer
+(dsxt's build_installer.py, its .nsi, its end script, the launchers, the release workflow's installer job, with the
+tool's names filled in by Copier) and a stub bridge (labt.bridge with a `ping` verb and the simulator), and
+NEW_TRANSLATOR.md moves "the installer" and "the bridge" right after step 5, before the instrument's documents and
+probes. Found also while porting dsxt's installer: dsxt-end.ps1 looks for a runner's pid in state.json, which labt's
+request folders keep in runner.json (instront's instront-end.ps1 reads runner.json): a template's end script would
+carry this right once for every translator.
+

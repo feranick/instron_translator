@@ -15,7 +15,7 @@ namespace Instron.Bluehill.API.BluehillAPI.Enums
         PostSample, CrossheadReturning, BluehillClosing, SampleClosed, SecurityLogInRequest }
     public enum EnumMessageDiagResult { None, Ok, Cancel, Abort, Retry, Ignore, Yes, No }
     public enum EnumMessageID { UncommonMessageID, SystemFileError }
-    public enum EnumUnits { NoUnit, Newtons, Kilonewtons, Millimeters, Seconds, Percent }
+    public enum EnumUnits { InvalidUnit, NoUnit, Percent, Seconds, Millimeters, Newtons, KiloNewtons }   // 463 at the PC
     public enum EnumStandardMeasurements { NonStandard, Displacement, Force, Strain2, Strain1, Time, AxialStrain,
         AxialDisplacement, Stress }
     public enum EnumResultsAndStatisticsTable { ResultsOnly, StatisticsOnly, ResultsAndStatistics }
