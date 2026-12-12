@@ -68,10 +68,10 @@ class Panel:
         note = as_of_note(hb)                       # values not read since the bridge's verb began (labt)
         if note:
             rows[0][1] += f" ({note})"
+        rows[1:1] = [["Bluehill shows", f"{d!r}: close it to go on"]          # open (nothing runs meanwhile): second
+                     for d in inst.get("dialogs") or []]
         if inst.get("dialog"):
             rows.append(["Bluehill asks", str(inst["dialog"])[:160] + " (answer it in Bluehill)"])
-        for d in inst.get("dialogs") or []:          # nothing that changes the instrument runs while one is open
-            rows.append(["Bluehill shows", f"{d!r}: close it to go on"])
         return rows
 
     def view(self) -> dict:

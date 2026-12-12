@@ -15,8 +15,8 @@ Bluehill's state, the request and STOP, and ending the session ends it.
 
 Verbs: `ping` (a round trip, nothing touched), `snapshot` (labt's: everything Bluehill shows, for `instront probe`),
 and Bluehill's ops (`hello`, `status`, `read`, `results`, `units`), each passed to the helper that `instrument.local()`
-keeps (or to SimBluehill in sim mode); a failure is an answer ({ok: false, error, code}: Bluehill's own words), never a
-crash of the bridge. All tier 0: nothing here sets or moves. labt's watcher asks Bluehill's status every WATCH_S while
+keeps (or to SimBluehill in sim mode): Bluehill's answer with `ok` and `reachable` (a list: in `result`); a failure is
+an answer ({ok: false, error, code}: Bluehill's own words), never a crash of the bridge. All tier 0: nothing here sets or moves. labt's watcher asks Bluehill's status every WATCH_S while
 no verb runs (`watch`), so the heartbeat and the session window show Bluehill's state, the sample, force and
 displacement, and a dialog it reported, without the window ever calling Bluehill (labt's sessionui); `read` and
 `status` publish what they read, so the window stays live during a request. When the bridge stops, the helper is
@@ -50,7 +50,8 @@ def summary(st: dict) -> dict:
     dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
     out = {"reachable": True, "why": "attached to Bluehill", "state": st.get("state"),
            "sample_open": st.get("sample_open"), "tested": st.get("tested"),
-           "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch}}
+           "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch},
+           "dialogs": [str(d) for d in st.get("dialogs") or []]}
     if dialogs:
         out["dialog"] = dialogs[-1].get("text")
     return out
@@ -91,6 +92,8 @@ def verbs(lk=None, shown: dict | None = None) -> dict:
             except BluehillError as ex:
                 return {"ok": False, "error": str(ex), "code": ex.code}
             publish(ctx, name, ctx.args, r)
+            if isinstance(r, dict):                 # flat, as the template's verbs answer (labt's guards read it so)
+                return {**r, "ok": True, "reachable": True}
             return {"ok": True, "result": r}
         return fn
 

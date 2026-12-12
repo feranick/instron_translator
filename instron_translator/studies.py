@@ -20,6 +20,11 @@ ADMIN_KINDS = ("diagnostics",)              # the instrument admin's only (read 
 KINDS = ("read", "results") + ADMIN_KINDS
 DEFAULT_KINDS = ("read", "results")          # what a facility user may run until an admin allows more: both read only
 GO_AHEAD_KINDS: tuple = ()                  # a person allows these first, at the PC: none yet (nothing moves)
+# What a chat gets of the results (labt's compact): lists over 30 items cut to 30 evenly spaced ones, unless named here.
+# A results table stays whole: its rows are specimens, its last ones the statistics (with which: both), which evenly
+# spaced rows would drop. A read's readings are cut (the count is readings_total; the statistics use them all).
+WHOLE_IN_CHAT: tuple = ("results.*.formatted", "results.*.values", "results.*.specimens")
+CUT_IN_CHAT = "all"
 EVERY_S_MIN = 1.0                           # each reading crosses the bridge (0.8 s at the PC, planning.md P6) and Bluehill's API
 CHANNELS_MAX = 20
 TABLES = (1, 2)

@@ -279,3 +279,14 @@ commands, `left_changed` (the whole state compared before and after a request). 
 - labt's `test_guards.py` is the template's on `wait`/`move`; instront's copy runs the same guards on `read`,
   `results` and `diagnostics` (it will conflict at each `copier update` until the template's guards take the kinds
   from the project).
+
+**labt 2026.12.12.6 taken in, instront 2026.12.12.10.** `compact(keep=)`: instront's results tables are named in
+`studies.WHOLE_IN_CHAT` (`results.*.formatted`, `.values`, `.specimens`) and its workaround is gone. The template's
+tests take instront's kinds from `tests/this_instrument.py`; instront's own tests are in `tests/test_instront.py`.
+Dialogs: the simulated Bluehill can show open ones and `Instron.dialogs()` reads them from `status`, so labt's
+dialog guards (a request refused while one is open, the window's row) run; the real helper sends none until R8 shows
+how Bluehill's API reports a dialog's end. **For labt**: `test_session.py`'s
+`test_the_panel_never_calls_the_instrument` asserts the template's own rows (`[["the Instron", "reachable
+(simulated)"]]`), which no translator that fills its window keeps; instront changed those two asserts to the first
+row's label (it will conflict there at the next update unless the template's test checks only that the window called
+nothing).

@@ -1,0 +1,265 @@
+"""instront's own tests, beside labt's template tests (which take instront's kinds from this_instrument.py): Bluehill's
+channels and results, its refusals, what changed in Bluehill during a request, the dialogs it reported, the window's
+values during a read, the one helper that holds Bluehill's connection, and results tables whole in a chat's answer.
+labt's `copier update` never touches this file."""
+from pathlib import Path
+
+from lab_translator import sessionui
+from lab_translator.lock import InstrumentLock
+
+from instron_translator import api, bluehill, bridge, cli, config, instrument, session
+from conftest import until
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "studies.json"
+
+
+def ended(req):
+    return lambda: (lambda s: s if s["state"] in ("finished", "stopped", "failed", "refused") else None)(
+        api.study_status(req))
+
+
+def run(studies, timeout=20):
+    r = api.run_studies(studies, wait_s=0, inline=True)
+    assert r["ok"] and r["started"], r
+    return until(ended(r["request"]), timeout=timeout)
+
+
+def test_the_study_minutes_limit():
+    """The profile's study_minutes_max (facility.LIMITS): a read longer than it is refused."""
+    assert api.validate_request({"r": {"kind": "read", "seconds": 600, "every_s": 10}})["ok"]
+    assert cli.main(["profile", "set", "limits.study_minutes_max", "1"]) == 0
+    v = api.validate_request({"r": {"kind": "read", "seconds": 61}})
+    assert not v["ok"] and "over the longest study (1 min" in v["errors"][0]
+
+
+def test_a_read_reports_each_channel_with_its_unit():
+    st = run({"once": {"kind": "read"}, "some": {"kind": "read", "channels": ["force", "Displacement"],
+                                                 "seconds": 2, "every_s": 1}})
+    assert st["state"] == "finished", st
+    once, some = st["results"]["once"], st["results"]["some"]
+    assert once["complete"] and once["readings_total"] == 1
+    assert set(once["channels"]) == {"Displacement", "Force", "Time", "Digital Strain 2", "Digital Strain 1"}
+    assert some["readings_total"] == 3 and set(some["channels"]) == {"Force", "Displacement"}
+    f = some["channels"]["Force"]
+    assert f["unit"] == "KiloNewtons" and f["n"] == 3 and f["min"] <= f["mean"] <= f["max"]
+    assert st["restored"] == {"changed": "nothing (read only)"}
+    assert InstrumentLock(config.lock_path()).holder() is None
+
+
+def test_a_channel_that_fails_does_not_sink_the_others():
+    """2026-12-12 at the PC: the video extensometer unreachable, its strains failed and the whole read with them."""
+    bluehill.sim_set(extensometer=False)
+    st = run({"r": {"kind": "read", "seconds": 2, "every_s": 1}})
+    r = st["results"]["r"]
+    assert st["state"] == "finished" and r["complete"]
+    assert r["channels"]["Force"]["n"] == 3 and r["channels"]["Displacement"]["n"] == 3
+    s1 = r["channels"]["Digital Strain 1"]
+    assert s1["n"] == 0 and s1["last"] is None and "Error in Console" in s1["error"]
+    assert any("Digital Strain 1 could not be read" in w for w in r["warnings"])
+    chans = {c["name"]: c for c in api.instrument()["instrument"]["channels"]}
+    assert chans["Digital Strain 2"]["value"] is None and "Error in Console" in chans["Digital Strain 2"]["error"]
+    assert "error" not in chans["Force"]
+
+
+def test_an_unknown_channel_is_not_possible_and_the_request_goes_on():
+    st = run({"bad": {"kind": "read", "channels": ["Torque"]}, "good": {"kind": "read", "channels": ["Force"]}})
+    assert st["state"] == "finished"
+    bad = st["results"]["bad"]
+    assert not bad["complete"] and "no channel Torque" in bad["not_possible"] and "Force" in bad["not_possible"]
+    assert st["results"]["good"]["complete"]
+
+
+def test_results_of_the_open_sample():
+    st = run({"t": {"kind": "results", "which": "both"}})
+    r = st["results"]["t"]
+    assert r["complete"] and r["tested"] == 3 and r["columns"][0] == "Specimen label"
+    assert len(r["formatted"]) == 1 + 3 + 1 and len(r["values"]) == 3 + 1          # headings, 3 specimens, the mean
+    assert [s["label"] for s in r["specimens"]] == ["A1", "A2", "A3"]
+
+
+def test_results_without_a_sample_say_what_to_do():
+    bluehill.sim_set(state="BluehillHome")
+    st = run({"t": {"kind": "results"}})
+    assert st["state"] == "finished" and "Continue a sample" in st["results"]["t"]["not_possible"]
+    bluehill.sim_set(state="Testing")
+    st = run({"t": {"kind": "results"}})
+    assert "once it ends" in st["results"]["t"]["not_possible"]
+
+
+def test_bluehill_closed_refuses_the_request():
+    bluehill.sim_set(running=False)
+    assert not api.instrument()["instrument"]["reachable"]
+    st = run({"r": {"kind": "read"}})
+    assert st["state"] == "refused" and "Bluehill is not running" in st["error"]
+
+
+def test_stop_before_the_first_study_still_says_each_study_s_fate(monkeypatch):
+    """STOP while the request is still taking the instrument (2026-12-11, on a Mac: the KeyError 'long')."""
+    from instron_translator import instrument
+    slow = instrument.Instron.status
+    monkeypatch.setattr(instrument.Instron, "status", lambda self: (__import__("time").sleep(0.5), slow(self))[1])
+    r = api.run_studies({"long": {"kind": "read", "seconds": 60}}, wait_s=0, inline=True)
+    until(lambda: api.study_status(r["request"])["state"] == "running")
+    assert api.cancel(r["request"], by="test")["ok"]
+    st = until(ended(r["request"]), timeout=5)
+    assert st["state"] == "stopped" and st["results"]["long"] == {"complete": False,
+                                                                   "skipped": "STOP before it started"}
+
+
+def test_the_panel_shows_the_request_and_its_stop():
+    """No kind needs the go-ahead yet (studies.GO_AHEAD_KINDS): the panel shows the request and STOP."""
+    from instron_translator import bluehill
+    p = session.Panel()
+    v = p.view()
+    assert v["rows"][0][0] == "the Instron" and v["request"] == {}
+    bluehill.sim_set(state="BluehillHome")
+    r = api.run_studies({"long": {"kind": "read", "seconds": 30}}, wait_s=0, by="test")
+    v = until(lambda: p.view()["request"].get("request") and p.view()["request"])
+    assert v["request"] == r["request"] and v["can_stop"] and not v["can_answer"] and not v["question"]
+    t = sessionui.single_texts("instront", "the Instron", "1", {"state": "idle"}, p.view(), [], asked_at=None)
+    assert t["stop"] and t["request_line"].startswith(r["request"])
+    p.stop(r["request"])
+    until(lambda: api.study_status(r["request"])["state"] == "stopped", timeout=30)
+    assert p.view()["request"] == {}
+
+
+def test_a_dialog_bluehill_reported_shows_and_reads_go_on():
+    """Bluehill's API reports a dialog when it opens, not when it closes (Instron.dialogs): the window and
+    `instrument` show the last one; a read is not refused (it sends nothing into Bluehill)."""
+    bluehill.sim_set(events=[{"t": "2026-12-12T07:50:00Z", "event": "dialog", "text": "Save changes to the sample?"}])
+    assert "Save changes to the sample?" in api.instrument()["instrument"]["warnings"][0]
+    h = bridge.host()
+    assert h.start(poll=0.02)
+    try:
+        rows = until(lambda: (lambda rs: rs if any(r[0] == "Bluehill asks" for r in rs) else None)(
+            session.Panel().rows()))
+        assert ["Bluehill asks", "Save changes to the sample? (answer it in Bluehill)"] in rows
+    finally:
+        h.end_when_free()
+    r = api.run_studies({"now": {"kind": "read"}}, wait_s=0, inline=True)
+    assert until(ended(r["request"]))["state"] == "finished"
+
+
+def test_what_changed_in_bluehill_during_a_request_is_reported():
+    """instront changes nothing in Bluehill; the operator may, during a request (a sample opened): the runner reads
+    Bluehill again at the end and says what differs (labt's statecompare; ftirt's STOP side effects)."""
+    bluehill.sim_set(state="BluehillHome")
+    r = api.run_studies({"r": {"kind": "read", "seconds": 3, "every_s": 1}}, wait_s=0, inline=True)
+    until(lambda: api.study_status(r["request"]).get("stage") == "running")
+    bluehill.sim_set(state="ReadyToStartTest")                     # the operator opened a sample meanwhile
+    st = until(ended(r["request"]))
+    assert st["state"] == "finished" and st["left_changed"]["state"] == ["BluehillHome", "ReadyToStartTest"]
+    assert st["left_changed"]["sample_open"] == [False, True] and "state 'BluehillHome' ->" in st["warning"]
+    r = api.run_studies({"now": {"kind": "read"}}, wait_s=0, inline=True)
+    assert "left_changed" not in until(ended(r["request"]))         # nothing changed: nothing said
+
+
+def test_a_failed_results_study_says_why_and_the_rest_say_not_started(monkeypatch):
+    """ftirt 2026.12.12.4: an exception wrote no result for its study nor for the ones after it."""
+    from instron_translator import runner
+
+    def broken(inst, study, stopped):
+        raise RuntimeError("Bluehill said no")
+    monkeypatch.setitem(runner.KIND_RUNNERS, "results", broken)
+    bluehill.sim_set(state="ReadyToStartTest")
+    studies = {"a": {"kind": "read"}, "b": {"kind": "results"}, "c": {"kind": "read"}}
+    r = api.run_studies(studies, order=["a", "b", "c"], wait_s=0, inline=True)
+    st = until(ended(r["request"]))
+    assert st["state"] == "failed" and set(st["results"]) == {"a", "b", "c"}
+    assert st["results"]["a"]["complete"] and st["results"]["b"]["error"] == "RuntimeError: Bluehill said no"
+    assert st["results"]["c"] == {"complete": False, "skipped": "not started: RuntimeError: Bluehill said no"}
+
+
+def test_a_read_publishes_force_and_keeps_displacement_shown():
+    """C3 at the PC: the window's values stayed frozen during a request and looked live. labt's watcher reads them
+    while the bridge is idle; `status` and `read` publish what they read; otherwise the row says how old they are."""
+    h = bridge.host()
+    assert h.start(poll=0.02)
+    try:
+        hb = until(lambda: (lambda b: b if (b.get("instrument") or {}).get("as_of_how") == "watched" else None)(
+            bridge.Link().client.heartbeat()))
+        assert hb["instrument"]["reachable"] and session.as_of_note(hb) == ""
+        assert hb["instrument"]["values"]["Force"][1] == "KiloNewtons"
+        bluehill.sim_set(force_kN=1.25)
+        bridge.Link().call("read", {"channels": ["Force"]}, timeout_s=5)
+        inst = bridge.Link().client.heartbeat()["instrument"]
+        assert inst["as_of_how"] in ("published", "watched") and abs(inst["values"]["Force"][0] - 1.25) < 0.1
+        assert "Displacement" in inst["values"]                    # a read of Force alone keeps the rest shown
+    finally:
+        h.end_when_free()
+    busy = {"state": "busy", "verb": "read", "since": 1000.0, "instrument": {"reachable": True, "as_of": 990.0}}
+    assert session.as_of_note(busy).startswith("as of ") and "while the bridge answers read" in session.as_of_note(busy)
+    assert session.as_of_note({**busy, "instrument": {"as_of": 1001.0}}) == ""          # published during the verb
+
+
+def test_local_keeps_one_helper_and_close_lets_it_go(monkeypatch):
+    """One helper for the bridge (Bluehill's one connection); close() quits it, and a later local() starts anew."""
+    made, quit_ = [], []
+
+    class Fake:
+        def __init__(self, log=None):
+            made.append(self)
+
+        def close(self):
+            quit_.append(self)
+    monkeypatch.setattr(config, "simulated", lambda: False)
+    monkeypatch.setattr(bluehill, "HelperProcess", Fake)
+    monkeypatch.setattr(instrument, "_HELPER", None)
+    a, b = instrument.local(), instrument.local()
+    assert a.link is b.link and len(made) == 1
+    instrument.close()
+    assert quit_ == made and instrument.local().link is not a.link and len(made) == 2
+    instrument.close()
+
+
+def test_long_readings_reach_the_chat_compacted_and_tables_whole(monkeypatch):
+    """At most 30 readings in an answer (the full data in the request's results); a results table whole: its rows
+    are specimens and its last ones the statistics."""
+    from instron_translator import mcp_server, runner
+
+    def long_read(inst, study, stopped):
+        return {"channels": {"Force": {"unit": "KiloNewtons", "n": 600}}, "readings_total": 600,
+                "readings": [{"t_s": float(i), "Force": 0.01 * i} for i in range(600)]}
+    monkeypatch.setitem(runner.KIND_RUNNERS, "read", long_read)
+    bluehill.sim_set(state="ReadyToStartTest", specimens=[{"label": f"S{i}", "max_force_kN": 4.0 + i / 100,
+                                                            "strain_at_max_pct": 12.0, "modulus_MPa": 2100.0}
+                                                           for i in range(40)])
+    r = api.run_studies({"r": {"kind": "read", "seconds": 600}, "t": {"kind": "results", "which": "both"}},
+                        wait_s=0, inline=True)
+    st = until(ended(r["request"]))
+    out = mcp_server._compacted(st)
+    assert len(out["results"]["r"]["readings"]) == 30 and out["results"]["r"]["readings"][-1]["t_s"] == 599.0
+    assert out["compacted"] == {"results.r.readings": {"shown": 30, "of": 600}}
+    assert "result.json" in out["compacted_note"]
+    assert out["results"]["t"] == st["results"]["t"] and len(st["results"]["t"]["specimens"]) == 40
+    assert len(api.study_status(r["request"])["results"]["r"]["readings"]) == 600       # the CLI's: whole
+
+
+def test_a_failure_in_bluehill_is_an_answer():
+    """A Bluehill refusal through the bridge is an answer in Bluehill's words, never a crash of the bridge."""
+    bluehill.sim_set(state="BluehillHome")
+    h = bridge.host()
+    assert h.start(poll=0.02)
+    try:
+        until(lambda: bridge.Link().heartbeat()["alive"])
+        r = bridge.Link().call("results", {"table": 1}, timeout_s=5)
+        assert not r["ok"] and r["code"] == "SampleNotOpen" and "Continue a sample" in r["error"]
+        st = bridge.Link().call("status", timeout_s=5)              # Bluehill's answer, flat, with ok and reachable
+        assert st["ok"] and st["reachable"] and st["state"] == "BluehillHome"
+    finally:
+        h.end_when_free()
+
+
+def test_the_window_shows_bluehill_from_the_watcher():
+    """Bluehill's state, the sample, Force and Displacement with their units: the watcher's, in the heartbeat."""
+    bluehill.sim_set(state="ReadyToStartTest")
+    p = session.Panel()
+    h = bridge.host()
+    assert h.start(poll=0.02)
+    try:
+        until(lambda: p.view()["rows"][0][1].startswith("Bluehill:"))
+        rows = dict(p.view()["rows"])
+        assert rows["the Instron"] == "Bluehill: ReadyToStartTest" and rows["the sample"] == "open, 3 tested"
+        assert rows["Force"].endswith("KiloNewtons") and rows["Displacement"].endswith("Millimeters")
+    finally:
+        h.end_when_free()

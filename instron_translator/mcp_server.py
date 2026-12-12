@@ -81,30 +81,15 @@ def tool(fn):
     return server.tool()(_errors_said(fn))
 
 
-TABLE_KEYS = ("columns", "formatted", "values", "specimens")    # a results table: its rows are specimens, not a series
-
-
 def _compacted(out: dict) -> dict:
-    """Long lists (a read's readings) cut to evenly spaced items, said in `compacted` (labt's compact); the full data
-    stays in the request's folder and in the CLI's answer. A results table is kept whole: its rows are specimens and
-    its last rows the statistics, which evenly spaced items would drop."""
+    """Long lists (a spectrum, a curve, a list of images) cut to evenly spaced items, said in `compacted` (labt's
+    compact: instront kept 30 readings); the full data stays in the request's folder and in the CLI's answer. Tables
+    stay whole: studies.WHOLE_IN_CHAT names them (or CUT_IN_CHAT "series" cuts only series)."""
     from lab_translator import compact
-    if not isinstance(out, dict):
-        return out
-    kept = {}
-    res = out.get("results")
-    if isinstance(res, dict):
-        res = dict(res)
-        for name, r in res.items():
-            if isinstance(r, dict) and any(k in r for k in TABLE_KEYS) and "readings" not in r:
-                kept[name] = r
-                res[name] = {}
-        out = {**out, "results": res}
-    f = api.STORE.find(out.get("request")) if out.get("request") else None
-    new = compact.answer(out, full_in=str(f) if f else None)
-    if kept:
-        new["results"] = {**new["results"], **kept}
-    return new
+    from . import studies
+    f = api.STORE.find(out.get("request")) if isinstance(out, dict) and out.get("request") else None
+    return compact.answer(out, full_in=str(f) if f else None, keep=getattr(studies, "WHOLE_IN_CHAT", ()),
+                          cut=getattr(studies, "CUT_IN_CHAT", "all"))
 
 
 def wait_cap(limit: float) -> float:

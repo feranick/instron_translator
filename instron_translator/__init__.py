@@ -1,5 +1,5 @@
 """instront: lets LLM-based tools run the Instron (Instron 68TM-50), on labt (lab_translator)."""
-__version__ = "2026.12.12.9"           # YYYY.MM.DD.N; the tag the same
+__version__ = "2026.12.12.10"           # YYYY.MM.DD.N; the tag the same
 
 
 def _installing() -> bool:

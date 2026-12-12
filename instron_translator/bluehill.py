@@ -300,6 +300,7 @@ class SimBluehill:
             chans = [row for row in SIM_CHANNELS if not wanted or row[0].lower() in wanted]
             out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample,
                    "events": list(s.get("events") or [])[-int(args.get("events", 20)):],     # sim_set(events=...)
+                   "dialogs": list(s.get("dialogs") or []),     # open ones: only the simulator knows (Instron.dialogs)
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
                                  **(({"value": None, "error": SIM_NO_EXTENSOMETER} if off and n in STRAINS
                                      else {"value": v[n]}) if args.get("values", True) else {})}
@@ -377,7 +378,9 @@ class BridgeLink:
                                 or "stopped" in str(ex) else "BridgeNoAnswer") from ex
         if not out.get("ok"):
             raise BluehillError(out.get("error") or "failed", out.get("code"))
-        return out.get("result")
+        if set(out) == {"ok", "result"}:
+            return out["result"]                    # a list (units)
+        return {k: v for k, v in out.items() if k != "ok"}
 
     def heartbeat(self) -> dict:
         return self.link.heartbeat()

@@ -91,12 +91,17 @@ class Instron:
                 "channels": {c.get("name"): c.get("unit") for c in st.get("channels") or []}}
 
     def dialogs(self) -> list:
-        """Bluehill's open dialogs, which labt's runner and bridge refuse to send commands into. Bluehill's API
-        reports a dialog as an event when it opens (the helper answers it None: it stays the operator's), not that it
-        closed, so instront cannot say one is still open (TESTING.md R8 will show what a dialog looks like): none
-        here. Nothing instront sends changes Bluehill in this version; `status` and the session window show the
-        last dialog Bluehill reported."""
-        return []
+        """Bluehill's open dialogs, which labt's runner and bridge refuse to send commands into: the `dialogs` of
+        Bluehill's status. Bluehill's API calls back when a dialog opens (the helper answers it None: it stays the
+        operator's), never when it closes, so the helper cannot say one is still open and sends none (TESTING.md R8
+        will show what a dialog looks like); the simulator does (sim_set(dialogs=[...])), so labt's guards run. The
+        session window shows the last dialog Bluehill reported ("Bluehill asks")."""
+        try:
+            st = self.link.call("status", {"values": False, "brief": True, "channels": ["-"], "events": 0},
+                                timeout_s=20)
+        except BluehillError:
+            return []                       # not reachable: status() says so; no dialog known
+        return [str(d) for d in st.get("dialogs") or []]
 
     def read(self, channels: list[str] | None, seconds: float, every_s: float, stopped) -> dict:
         """Live readings of `channels` (default: every physical one), each `every_s` for `seconds` (0: one reading):

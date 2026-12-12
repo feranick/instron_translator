@@ -8,7 +8,8 @@ import pytest
 
 from lab_translator import build_client, sessions
 
-from instron_translator import api, config, mcp_server
+import this_instrument as I
+from instron_translator import api, config, mcp_server, studies
 from instron_translator.facility import FAC, INSTRUMENT
 
 TOOLS = Path(__file__).resolve().parents[1] / "client_tools" / "instront.json"
@@ -36,27 +37,28 @@ def test_a_user_runs_what_the_admin_allows(facility, monkeypatch):
     FAC.clear_cache()
     st = api.study_format()["status"]["facility"]
     assert st["mode"] == "user" and not st["allowed"]                         # no account until the admin allows it
-    assert not api.validate_request({"r": {"kind": "read"}})["ok"]
+    assert not api.validate_request({"w": I.QUICK})["ok"]
     pol, _ = FAC.load_policy()
     pol["users"][current_user()] = {"allowed": True}
     _as_admin(monkeypatch, pol, "test: allowed")
-    assert list(api.study_format()["format"]["kinds"]) == ["read", "results"]   # the default kinds: both read only
-    assert api.validate_request({"r": {"kind": "read", "seconds": 120}})["ok"]
-    pol["users"][current_user()] = {"allowed": True, "kinds": ["results"], "limits": {"study_minutes_max": 1}}
-    _as_admin(monkeypatch, pol, "test: results only, 1 min")
-    assert list(api.study_format()["format"]["kinds"]) == ["results"]
-    r = api.validate_request({"r": {"kind": "read"}})                       # not among this account's kinds
-    assert not r["ok"] and "not allowed" in " ".join(r["errors"]) and "admin" in " ".join(r["errors"])
-    pol["users"][current_user()] = {"allowed": True, "limits": {"study_minutes_max": 1}}
-    _as_admin(monkeypatch, pol, "test: 1 min")
-    assert api.validate_request({"r": {"kind": "read", "seconds": 60}})["ok"]
-    r = api.validate_request({"r": {"kind": "read", "seconds": 120}})       # beyond the facility's cap
-    assert not r["ok"] and "1 min" in " ".join(r["errors"])
+    assert list(api.study_format()["format"]["kinds"]) == list(studies.DEFAULT_KINDS)   # policy-filtered kinds
+    assert api.validate_request({"w": I.QUICK})["ok"]
+    if not I.LIMIT:
+        return
+    kind = I.LIMIT["within"]["kind"]
+    if kind not in studies.DEFAULT_KINDS:
+        r = api.validate_request({"m": I.LIMIT["within"]})                    # not among the default kinds
+        assert not r["ok"] and "not allowed" in " ".join(r["errors"]) and "admin" in " ".join(r["errors"])
+    pol["users"][current_user()] = {"allowed": True, "kinds": [I.QUICK["kind"], kind],
+                                    "limits": {I.LIMIT["name"]: I.LIMIT["value"]}}
+    _as_admin(monkeypatch, pol, f"test: {kind}, capped")
+    assert api.validate_request({"m": I.LIMIT["within"]})["ok"]
+    r = api.validate_request({"m": I.LIMIT["beyond"]})                        # beyond the facility's cap
+    assert not r["ok"] and I.LIMIT["says"] in " ".join(r["errors"])
 
 
-def test_the_lock_and_the_bridge_are_the_facility_s(facility):
+def test_the_lock_is_the_facility_s(facility):
     assert config.lock_path() == FAC.live_dir() / "sim_lock.json"
-    assert config.bridge_dir() == FAC.live_dir() / "sim_bridge"
 
 
 @pytest.fixture()
@@ -92,12 +94,10 @@ def test_a_paired_chat_runs_the_tools(session):
     names = [t["name"] for t in _rpc(session, "tools/list")["result"]["tools"]]
     assert names[0] == "pair" and set(mcp_server.USER_TOOLS) <= set(names)
     tok = _call(session, "pair", {"code": session.code})[1]["token"]
-    err, out = _call(session, "validate_studies", {"studies": {"r": {"kind": "read", "seconds": 1}}}, tok)
+    err, out = _call(session, "validate_studies", {"studies": {"w": I.QUICK}}, tok)
     assert not err and out["ok"]
     err, out = _call(session, "study_format", {}, tok)
-    assert not err and "results" in out["format"]["kinds"]
-    err, out = _call(session, "instrument", {}, tok)
-    assert not err and out["instrument"]["reachable"] and out["instrument"]["sample_open"]
+    assert not err and I.QUICK["kind"] in out["format"]["kinds"]
 
 
 def test_the_client_tool_list_is_current():
