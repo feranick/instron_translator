@@ -91,6 +91,14 @@ def test_no_bridge_holds_nothing(tmp_path):
     assert bluehill.bridge_attached(tmp_path / "never") is None
 
 
+def test_brief_status_filters_channels():
+    sim = bluehill.SimBluehill()
+    bluehill.sim_set(extensometer=False)
+    st = sim.call("status", {"values": True, "brief": True, "channels": ["Force", "Displacement"]})
+    assert [c["name"] for c in st["channels"]] == ["Displacement", "Force"]
+    assert "locked" not in st and all("error" not in c for c in st["channels"])
+
+
 def test_through_the_bridge(served):
     st = served.status()
     assert st["reachable"] and st["bridge"]["alive"] and st["state"] == "ReadyToStartTest"

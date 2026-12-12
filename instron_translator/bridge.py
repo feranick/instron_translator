@@ -83,7 +83,8 @@ class Watch:
     def look(self) -> dict:
         from .bluehill import BluehillError
         try:
-            self.last = self.summary(self.lk.call("status", {"values": True, "events": 10}, timeout_s=25))
+            self.last = self.summary(self.lk.call(
+                "status", {"values": True, "brief": True, "channels": list(SHOWN), "events": 10}, timeout_s=25))
         except BluehillError as ex:
             self.last = {"reachable": False, "why": str(ex), "code": ex.code, "at": round(time.time(), 1)}
         return self.last
@@ -111,7 +112,7 @@ def make(sim: bool | None = None, kind: str = "console"):
     watch = Watch(lk)
     b = bridge.Bridge("instront", verbs(lk), config.bridge_dir(), version=__version__, info=watch.info,
                       mode="sim" if config.simulated() else "bluehill", kind=kind)
-    b.link, b.watch = lk, watch
+    b.link, b.watcher = lk, watch
     threading.Thread(target=watch.run, args=(b,), name="instront-bridge-watch", daemon=True).start()
     return b
 

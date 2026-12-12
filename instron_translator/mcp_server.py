@@ -103,18 +103,40 @@ def instrument() -> dict:
     return api.instrument()
 
 
+MCP_READINGS_MAX = 30
+
+
+def _compact_status(out: dict) -> dict:
+    """Keep MCP tool responses lean: compact long `readings` arrays (>30 points) to evenly spaced samples while
+    leaving `channels` statistics, `readings_total`, `results.json`, and `api.study_status()` untouched."""
+    results = out.get("results")
+    if not isinstance(results, dict):
+        return out
+    compacted = None
+    for name, res in results.items():
+        if isinstance(res, dict) and isinstance(res.get("readings"), list) and len(res["readings"]) > MCP_READINGS_MAX:
+            if compacted is None:
+                compacted = dict(results)
+            rows = res["readings"]
+            n = len(rows)
+            idx = [round(i * (n - 1) / (MCP_READINGS_MAX - 1)) for i in range(MCP_READINGS_MAX)]
+            compacted[name] = {**res, "readings": [rows[i] for i in idx], "readings_compacted": True,
+                               "readings_shown": MCP_READINGS_MAX}
+    return {**out, "results": compacted} if compacted is not None else out
+
+
 @tool
 def run_studies(studies: dict, wait_s: float = 40) -> dict:
     """Validate {name: study} and start the request in its own process; returns within wait_s (<= 45) with the
     request id and its progress (or awaiting_confirmation, or the refusal with every error)."""
-    return api.run_studies(studies, wait_s=min(float(wait_s), wait_cap(45)), by="chat")
+    return _compact_status(api.run_studies(studies, wait_s=min(float(wait_s), wait_cap(45)), by="chat"))
 
 
 @tool
 def study_status(request: str, wait_s: float = 40) -> dict:
     """Progress (state, stage, study i of n) or, once it ended, each study's result and what was put back.
     awaiting_confirmation when the go-ahead waits. Waits up to wait_s (<= 50) for a change."""
-    return api.study_status(request, wait_s=min(float(wait_s), wait_cap(50)))
+    return _compact_status(api.study_status(request, wait_s=min(float(wait_s), wait_cap(50))))
 
 
 @tool

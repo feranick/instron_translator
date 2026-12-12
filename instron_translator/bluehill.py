@@ -296,14 +296,19 @@ class SimBluehill:
         if op == "status":
             v = self._values(s)
             off = not s.get("extensometer", True)
-            out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample, "locked": False,
-                   "security": False, "user": "", "events": [],
+            wanted = {str(x).lower() for x in (args.get("channels") or [])}
+            chans = [row for row in SIM_CHANNELS if not wanted or row[0].lower() in wanted]
+            out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample, "events": [],
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
                                  **(({"value": None, "error": SIM_NO_EXTENSOMETER} if off and n in STRAINS
                                      else {"value": v[n]}) if args.get("values", True) else {})}
-                                for n, u, t, c in SIM_CHANNELS]}
+                                for n, u, t, c in chans]}
+            if not args.get("brief"):
+                out.update(locked=False, security=False, user="")
             if sample:
-                out.update(tested=len(s["specimens"]), specimen_under_test=len(s["specimens"]) + 1)
+                out["tested"] = len(s["specimens"])
+                if not args.get("brief"):
+                    out["specimen_under_test"] = len(s["specimens"]) + 1
             return out
         if op == "read":
             names = {n.lower(): (n, u) for n, u, *_ in SIM_CHANNELS}

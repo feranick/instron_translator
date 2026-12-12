@@ -382,25 +382,48 @@ namespace Instront
         Dictionary<string, object> Status(Dictionary<string, object> a)
         {
             var api = Api(Int(a, "timeout_s", 12));
-            var d = Hello();
+            bool brief = Bool(a, "brief", false);
+            var d = brief ? new Dictionary<string, object>() : Hello();
+            if (brief)
+            {
+                d["helper"] = Program.Version;
+                d["connected"] = true;
+            }
             var state = api.GetCurrentState();
             d["state"] = state.ToString();
             d["sample_open"] = SampleOpen(state);
-            d["locked"] = Try(delegate { return (object)api.GetActivityLockedState(); });
-            d["security"] = Try(delegate { return (object)api.GetSecurityEnabledState(); });
-            d["user"] = Try(delegate { return (object)api.GetCurrentUser(); });
+            if (!brief)
+            {
+                d["locked"] = Try(delegate { return (object)api.GetActivityLockedState(); });
+                d["security"] = Try(delegate { return (object)api.GetSecurityEnabledState(); });
+                d["user"] = Try(delegate { return (object)api.GetCurrentUser(); });
+            }
             if (SampleOpen(state))
             {
                 d["tested"] = Try(delegate { return (object)api.GetNumberOfTestedSpecimens(); });
-                d["specimen_under_test"] = Try(delegate { return (object)api.GetSpecimenUnderTest(); });
+                if (!brief)
+                    d["specimen_under_test"] = Try(delegate { return (object)api.GetSpecimenUnderTest(); });
             }
+            HashSet<string> filter = null;
+            object chArg;
+            if (a.TryGetValue("channels", out chArg) && chArg is IEnumerable && !(chArg is string))
+            {
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var x in (IEnumerable)chArg)
+                    set.Add(Convert.ToString(x, CultureInfo.InvariantCulture));
+                if (set.Count > 0)
+                    filter = set;
+            }
+            bool readValues = Bool(a, "values", true);
             var channels = new List<object>();
             var physical = api.GetAvailablePhysicalMeasurementsInfo();
             if (physical != null)
                 foreach (var m in physical)
                 {
+                    if (filter != null && !filter.Contains(m.MeasurementName))
+                        continue;
                     var c = Channel(m);
-                    if (Bool(a, "values", true))
+                    if (readValues)
                     {
                         try
                         {
@@ -417,7 +440,7 @@ namespace Instront
                     channels.Add(c);
                 }
             d["channels"] = channels;
-            if (Bool(a, "all_measurements", false))
+            if (!brief && Bool(a, "all_measurements", false))
             {
                 var all = new List<object>();
                 var every = api.GetAvailableMeasurementsInfo();
@@ -453,11 +476,6 @@ namespace Instront
             var physical = api.GetAvailablePhysicalMeasurementsInfo();
             if (physical != null)
                 foreach (var m in physical) { known[m.MeasurementName] = m; order.Add(m.MeasurementName); }
-            var every = api.GetAvailableMeasurementsInfo();
-            if (every != null)
-                foreach (var m in every)
-                    if (!known.ContainsKey(m.MeasurementName))
-                        known[m.MeasurementName] = m;
             var wanted = new List<string>();
             object w;
             if (a.TryGetValue("channels", out w) && w is IEnumerable && !(w is string))
@@ -465,6 +483,17 @@ namespace Instront
                     wanted.Add(Convert.ToString(x, CultureInfo.InvariantCulture));
             if (wanted.Count == 0)
                 wanted = order;
+            bool needCalculated = false;
+            foreach (var n in wanted)
+                if (!known.ContainsKey(n)) { needCalculated = true; break; }
+            if (needCalculated)
+            {
+                var every = api.GetAvailableMeasurementsInfo();
+                if (every != null)
+                    foreach (var m in every)
+                        if (!known.ContainsKey(m.MeasurementName))
+                            known[m.MeasurementName] = m;
+            }
             var missing = new List<string>();
             foreach (var n in wanted)
                 if (!known.ContainsKey(n))

@@ -157,3 +157,20 @@ def test_non_finite_numbers_are_rejected():
     for bad in (float("nan"), float("inf"), float("-inf")):
         assert not api.validate_request({"r": {"kind": "read", "seconds": bad}})["ok"]
         assert not api.validate_request({"r": {"kind": "read", "every_s": bad}})["ok"]
+
+
+def test_mcp_compacts_long_readings_and_api_import_is_lazy():
+    import subprocess
+    import sys
+    from instron_translator import mcp_server
+    rows = [{"t_s": float(i), "Force": float(i)} for i in range(100)]
+    raw = {"ok": True, "state": "finished", "results": {"r": {"complete": True, "readings": rows, "readings_total": 100}}}
+    out = mcp_server._compact_status(raw)
+    assert len(out["results"]["r"]["readings"]) == mcp_server.MCP_READINGS_MAX
+    assert out["results"]["r"]["readings_compacted"] is True and out["results"]["r"]["readings_total"] == 100
+    assert out["results"]["r"]["readings"][0]["t_s"] == 0.0 and out["results"]["r"]["readings"][-1]["t_s"] == 99.0
+    assert len(raw["results"]["r"]["readings"]) == 100          # original untouched
+    root = Path(__file__).resolve().parents[1]
+    code = "import sys; import instron_translator.api; assert 'numpy' not in sys.modules"
+    p = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr

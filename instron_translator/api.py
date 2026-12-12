@@ -11,7 +11,7 @@ from lab_translator.facility import current_user
 from lab_translator.lock import InstrumentLock
 from lab_translator.requests import RequestStore
 
-from . import __version__, config, instrument as I, profile, studies as S
+from . import __version__, config, profile, studies as S
 
 STORE = RequestStore(config.out_dir, tool="instront", version=__version__)
 
@@ -43,6 +43,7 @@ def study_format(kind: str | None = None) -> dict:
 
 
 def instrument() -> dict:
+    from . import instrument as I
     try:
         st = I.connect().status()
     except Exception as ex:  # noqa: BLE001
