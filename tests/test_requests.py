@@ -23,13 +23,13 @@ def run(studies, timeout=20):
 
 def test_validation_says_the_fix():
     assert api.validate_request(json.loads(EXAMPLES.read_text()))["ok"]
-    v = api.validate_request({"a": {"kind": "read", "every_s": 0.1}, "b": {"kind": "read", "seconds": 99999},
+    v = api.validate_request({"a": {"kind": "read", "every_s": 0.5}, "b": {"kind": "read", "seconds": 99999},
                               "c": {"kind": "jump"}, "d": {"kind": "read", "speed": 2},
                               "e": {"kind": "read", "channels": "Force"}, "f": {"kind": "results", "table": 3},
                               "g": {"kind": "results", "which": "all"}})
     assert not v["ok"]
     text = " ".join(v["errors"])
-    for part in ("a: every_s: a number, 0.5 or more", "b: seconds 99999 is over the longest study", "c: kind 'jump'",
+    for part in ("a: every_s: a number, 1 or more", "b: seconds 99999 is over the longest study", "c: kind 'jump'",
                  "d: unknown keys speed", "e: channels: a list", "f: table: 1 or 2", "g: which: one of"):
         assert part in text, part
     assert not api.validate_request({})["ok"]
@@ -45,7 +45,7 @@ def test_the_study_minutes_limit():
 
 def test_a_read_reports_each_channel_with_its_unit():
     st = run({"once": {"kind": "read"}, "some": {"kind": "read", "channels": ["force", "Displacement"],
-                                                 "seconds": 1, "every_s": 0.5}})
+                                                 "seconds": 2, "every_s": 1}})
     assert st["state"] == "finished", st
     once, some = st["results"]["once"], st["results"]["some"]
     assert once["complete"] and once["readings_total"] == 1
@@ -60,7 +60,7 @@ def test_a_read_reports_each_channel_with_its_unit():
 def test_a_channel_that_fails_does_not_sink_the_others():
     """2026-12-12 at the PC: the video extensometer unreachable, its strains failed and the whole read with them."""
     bluehill.sim_set(extensometer=False)
-    st = run({"r": {"kind": "read", "seconds": 1, "every_s": 0.5}})
+    st = run({"r": {"kind": "read", "seconds": 2, "every_s": 1}})
     r = st["results"]["r"]
     assert st["state"] == "finished" and r["complete"]
     assert r["channels"]["Force"]["n"] == 3 and r["channels"]["Displacement"]["n"] == 3

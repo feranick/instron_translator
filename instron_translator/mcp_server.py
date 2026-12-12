@@ -34,9 +34,16 @@ report its warnings, such as a dialog waiting in Bluehill); write {name: study};
 (each says the fix); run_studies; study_status(request, wait_s=40) until it ends. A study Bluehill's state does not
 allow now (no sample open, a test running) ends incomplete with not_possible: tell the person what to do in Bluehill.
 
-Values are in the unit Bluehill shows, returned with each value: always give the unit. Results come as Bluehill gives
-them (formatted: its first row the headings; values: unformatted): report them as they are, never recompute or
-round them into new results without saying so.
+Reporting: what the tools returned, and nothing presented as more than that.
+- Values in the unit Bluehill shows (returned with each value, e.g. KiloNewtons), as on Bluehill's screen; a
+  conversion only beside it, never in its place.
+- Results as Bluehill gives them (formatted: its first row the headings; values: unformatted): never recompute or
+  round them into new results without saying so.
+- A channel's or a study's error: Bluehill's own words, as returned. instront does not know their cause (Bluehill's
+  event log may: an extensometer not connected, the frame disabled): do not guess one, and say it is not known.
+- What to do in Bluehill: only what instront's answers say (a not_possible's text, a warning). Bluehill's menus, the
+  method's procedure (balancing, zeroing, mounting) and its settings are not known to instront: anything you add is
+  your suggestion, said as such, never as an instruction.
 
 STOP: cancel, at once, whenever the person asks; never ask "are you sure" first.
 

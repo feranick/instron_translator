@@ -30,7 +30,7 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 | | Do | Passed when |
 |---|---|---|
 | C1 | The chat app's MCP settings: on the PC `{"mcpServers": {"instront": {"command": "<full path of instront-mcp.exe>"}}}`; or from another computer over SSH: `{"command": "ssh", "args": ["<user>@<pc>", "instront-mcp"]}` (the bridge running at the PC) | the chat lists instront's 8 tools |
-| C2 | Ask: "What is the Instron doing now?" | it calls `instrument`; reports Bluehill's state and force/displacement with their units |
+| C2 | (2026-12-12, all of C2-C6 passed through a facility session; planning.md) Ask: "What is the Instron doing now?" | it calls `instrument`; reports Bluehill's state and force/displacement with their units |
 | C3 | Ask: "Read force and displacement for 10 seconds" | `validate_studies`, `run_studies`, `study_status`; the numbers with units, equal to R5's |
 | C4 | With a sample open: "What are the results of this sample?" | the table as Bluehill shows it, headings and values unchanged |
 | C5 | With no sample open: the same question | it says to open the sample in Bluehill (not_possible), and does not try another way |

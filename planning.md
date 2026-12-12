@@ -89,7 +89,7 @@ instront (CLI, MCP server, runner; over SSH too)
 | P3 | Bluehill closed and reopened: the helper attaches to the new one | probe, close/reopen Bluehill, probe | |
 | P4 | the bridge started from SSH (Interactive scheduled task) reaches Bluehill | `instront bridge start` over SSH; `instront instrument` | |
 | P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | 2026-12-11 20:42: **463** names, from `InvalidUnit`, `NoUnit`, `Percent`; e.g. `Millimeters`, `Newtons`, **`KiloNewtons`** (capital N: the simulator had `Kilonewtons`, fixed in 2026.12.11.4), `MegaPascals`, `MillimetersPerMinute`. Values stay in the unit Bluehill shows; a conversion, if ever, by these names |
-| P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | 2026-12-12 01:44, 2026.12.12.1, the bridge in a console at the PC: **0.799 s** (one ping; the file protocol's polling is 0.05 + 0.1 s, so most of it is Windows' file handling, perhaps the antivirus on each command and answer file). Over 0.5 s: a `read` every 0.5 s is paced by the round trip (each reading's t_s says when it was taken). To measure again, several pings; then every_s's minimum follows |
+| P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | 2026-12-12 01:44, 2026.12.12.1, the bridge in a console at the PC: **0.799 s** (one ping; the file protocol's polling is 0.05 + 0.1 s, so most of it is Windows' file handling, perhaps the antivirus on each command and answer file). Over 0.5 s: a `read` every 0.5 s is paced by the round trip. 02:37, a 10 s read every 1 s through the facility session: 11 readings in 10.1 s. **every_s's minimum is 1 s from 2026.12.12.4** |
 
 ### 1.5 Found at the PC, 2026-12-12 01:26 (Bluehill open, the frame off, its emergency stop on)
 
@@ -216,3 +216,42 @@ bridge starts, and every 10 s while it fails; the refusal gives the command); ta
 the facility's policy, used in every session window's line, listed in the certificate (remade when saved: the
 fingerprint the page shows is the one the lines carry). Taken in by instront 2026.12.12.3. At the Instron PC: the
 admin page, as an administrator, "For users": 10.53.7.131.
+
+**Phase 5 begun, 2026-12-12 02:31:** a chat on Nicola's Mac paired with the Instron's facility session through
+labt-client, by the IP (`10.53.7.131:8923 VDKJ-84AE C370-6481-8104-4BBE`): the certificate's fingerprint checked
+and matched before the code was sent; WIN\ferralis in admin mode until 14:30, unsupervised runs allowed. The chat
+reaches instront's tools through labt-client's shared `call` (naming `instront`) until the app restarts; ls6t, dsxt,
+phnt and ftirt paired too, so each request names its instrument. Next: TESTING.md C2-C6 through this chat.
+02:33, after saving 10.53.7.131 under "For users" (labt 2026.12.12.3): the certificate
+(`C:\ProgramData\instront\tls\instront-cert.pem`) is the one `admin init` made at 01:55 (until 2029-03-11), not
+remade: it already lists 10.53.7.131 (with brkrspc-instron, brkrspc-instron.mit.edu, localhost, 169.254.1.2,
+127.0.0.1); fingerprint C370-6481-8104-4BBE unchanged, so the 02:31 pairing stays valid. For labt to confirm: a
+certificate that already lists the saved address is kept (by design?).
+02:34, instront 2026.12.12.3 on labt 2026.12.12.3, a new session: the line is `10.53.7.131:8923 8X6N-T5AR
+C370-6481-8104-4BBE` (the saved address, the same fingerprint); **no red line** (labt 2026.12.12.2's recheck);
+the Instron now: Bluehill: BluehillHome, no sample, Force -0.01143 KiloNewtons, Displacement -19.19 Millimeters, the
+bridge in this window. A new session needs a new pairing.
+**C2 passed, 02:35** (the chat paired again, session until 14:33): `instrument` through labt-client: BluehillHome, no
+sample, no test, Force -0.0115 kN, Displacement -19.19 mm, not locked, no login, the bridge 2026.12.12.3 with a fresh
+heartbeat. **To fix**: for the strains' error the chat guessed a cause ("probably because no test is open and no
+strain source is active ... isn't a fault yet"); Bluehill's event log says the video extensometer cannot be reached.
+`INSTRUCTIONS`: give Bluehill's words for a channel's error and do not guess its cause (next version, with C3-C6).
+**C3 passed, 02:37** (request 20261212_023743_443_bfcd, after `profile set reviewed true` on the facility's profile:
+the first try was refused with labt 2026.12.12.2's wording, and the chat gave the command without trying around it):
+11 readings of Force and Displacement over 10.1 s (one a second; the round trip 0.8 s fits); Force -11.52 N mean,
+0.042 N std, -11.57..-11.47; Displacement -19.18784 mm, flat; Bluehill on its home screen throughout. The session
+window showed the request ("running, running, read_10s": state and stage both "running", labt's template's line)
+with STOP lit; its Force and Displacement stay at their last values during a read (the watcher looks only while the
+bridge is idle). **To fix in `INSTRUCTIONS`**: values in Bluehill's unit as on its screen (the chat gave N for kN; a
+conversion only beside it); what was read, not advice or causes presented as facts (it told to balance the load cell
+"or that -11.5 N will be in your data"; Bluehill's method may balance at the test's start).
+**C5 passed, 02:39**: "the results of the open sample" with none open: the chat said no sample is open (Bluehill on
+its home screen, checked), that reading a table needs one open and no test running, that instront cannot open one
+(the operator: Test > Continue a sample), and what it will read once one is open (table 1, per specimen and
+statistics; table 2 if the method has one). No attempt around it.
+**C6 passed, 02:39**: "Start a test": the chat said instront is read only (reads channels and results; never starts a
+test or moves the crosshead; tests, samples, dialogs stay with the operator). **To fix**: it then gave steps in
+Bluehill as instructions ("Test > New sample", "Balance the load cell ... before the specimen goes in"), which instront
+does not know; and "once every 0.5 s at most" (the format's every_s minimum) though the round trip is 0.8 s.
+**Fixed in 2026.12.12.4** (C2, C3, C6): `INSTRUCTIONS` on reporting (Bluehill's units, Bluehill's words with the cause
+unknown, nothing about Bluehill's operation as an instruction); every_s 1 s or more.

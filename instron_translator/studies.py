@@ -15,7 +15,7 @@ import re
 KINDS = ("read", "results")
 DEFAULT_KINDS = ("read", "results")          # what a facility user may run until an admin allows more: both read only
 GO_AHEAD_KINDS: tuple = ()                  # a person allows these first, at the PC: none yet (nothing moves)
-EVERY_S_MIN = 0.5                           # each reading crosses the bridge and Bluehill's API: not faster
+EVERY_S_MIN = 1.0                           # each reading crosses the bridge (0.8 s at the PC, planning.md P6) and Bluehill's API
 CHANNELS_MAX = 20
 TABLES = (1, 2)
 WHICH = ("results", "statistics", "both")
