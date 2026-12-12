@@ -1,0 +1,94 @@
+"""session.py: `instront session`, the session window at the PC (Start > instront > instront session, or at log-in).
+
+The bridge (bridge.py) runs in this window, in the desktop session where Bluehill runs (labt's bridge.Host;
+dsxt's and ftirt's sessions are the model): a person at the PC sees in one place the bridge (idle, or the verb it
+is answering), the Instron now (`Panel.rows`), the request with its go-ahead question (Yes / No) and STOP, the last
+steps, End session (a running request is stopped and puts the set-up back first, then the bridge stops) and Always on
+top. One at a time: a second `instront session` brings the first to the front. `instront bridge start` over SSH
+opens it, minimized, in the account's desktop; the setup's request to end closes it cleanly.
+
+On a facility PC `instront session` is labt's facility window instead (facility_session.py: pairing, the line and
+its QR code), which hosts the same bridge and shows the same `Panel`. Logging off ends the session and its bridge, as
+it ends Bluehill: lock the screen or disconnect instead. `instront bridge` (a console) stays, for tests.
+"""
+from __future__ import annotations
+
+from lab_translator import goahead
+from lab_translator import requests as R
+from lab_translator.lock import InstrumentLock
+
+from . import __version__, api, config
+
+WHERE = "the session window at the PC"
+
+
+def holder() -> dict | None:
+    return InstrumentLock(config.lock_path()).holder()
+
+
+class Panel:
+    """What the session windows (labt.sessionui: single mode and the facility's) show of instront: view, stop,
+    answer, close."""
+
+    def rows(self) -> list:
+        """the Instron now, as [label, text] rows, from the bridge's heartbeat: its `instrument` is what the bridge's
+        watcher last found (bridge.Watch: Bluehill's status every few seconds while the bridge is idle). **Never a call
+        to Bluehill here** (nor a verb, nor the network): view() runs on the window's thread every second, in the
+        process that also serves the bridge (labt's sessionui; ftirt 2026.12.11.48 slowed the desktop asking from
+        here)."""
+        from lab_translator.bridge import Client
+        c = Client("instront", config.bridge_dir())
+        hb = c.heartbeat()
+        if not c.alive(hb)[0]:
+            return [["the Instron", "not known: the bridge is not running"]]
+        inst = hb.get("instrument") or {}
+        if inst.get("reachable") is None:
+            return [["the Instron", "not looked at yet: " + str(inst.get("why") or "")]]
+        if not inst.get("reachable"):
+            return [["the Instron", "not reachable: " + str(inst.get("why") or "")]]
+        rows = [["the Instron", f"Bluehill: {inst.get('state')}" + ("" if inst.get("why") in (None, "attached to "
+                                                                                                "Bluehill")
+                                                                     else f" ({inst['why']})")],
+                ["the sample", f"open, {inst.get('tested')} tested" if inst.get("sample_open") else "none open"]]
+        for name, (value, unit) in (inst.get("values") or {}).items():
+            rows.append([name, f"{value:.4g} {unit}" if isinstance(value, (int, float)) else f"- ({unit})"])
+        if inst.get("dialog"):
+            rows.append(["Bluehill asks", str(inst["dialog"])[:160] + " (answer it in Bluehill)"])
+        return rows
+
+    def view(self) -> dict:
+        """What both windows show, every second, on their thread: files only (labt.sessionui: never wait)."""
+        out = {"rows": self.rows(), "warnings": [], "request": {}}
+        h = holder()
+        f = api.STORE.find(h["request"]) if h and h.get("request") else None
+        if f:
+            st, q = R.state(f), goahead.pending(f)
+            if st.get("state") not in R.FINISHED:
+                line = ", ".join(str(x) for x in (st.get("state"), st.get("stage"), st.get("study")) if x)
+                out["request"] = {"request": h["request"], "question": (q or {}).get("text") or "",
+                                  "line": f"{h['request']} ({h.get('user') or '?'}): {line}",
+                                  "can_answer": bool(q), "can_stop": True}
+        return out
+
+    def stop(self, request: str) -> None:
+        api.cancel(request, by=WHERE)
+
+    def answer(self, request: str, yes: bool) -> None:
+        f = api.STORE.find(request)
+        q = goahead.pending(f) if f else None
+        if q:
+            goahead.answer(f, q["id"], "yes" if yes else "no", "window")
+
+    def close(self) -> None:
+        pass
+
+
+def main(minimized: bool = False, close_after: float | None = None) -> int:
+    from lab_translator import sessionui
+    from . import bridge
+    from .runner import LIFE
+    if config.facility_active():                # a facility PC: labt's window (pairing), hosting the same bridge
+        from . import facility_session
+        return facility_session.main(minimized=minimized)
+    return sessionui.single_main(bridge.host(), Panel(), "instront", "the Instron", __version__, lifecycle=LIFE,
+                                 minimized=minimized, close_after=close_after, sim=config.simulated())

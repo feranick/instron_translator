@@ -1,11 +1,11 @@
-# On a version tag (YYYY.MM.DD.N): the tests; the Windows installer of the instrument PC (instront-setup-<version>.exe),
-# built, installed silently on a clean Windows runner, tried on the simulator (no Bluehill there), updated over a
-# running bridge, uninstalled, and attached to the tag's release; and instront's own labt-client, built from
-# client_tools/instront.json by labt's reusable workflow, tested on Linux, macOS and Windows and attached to the same
-# release (labt-client-instront.mcpb, labt-client-instront-setup.exe, install-labt-client-instront.sh, the programs).
-# The client job's @tag is the labt that pyproject.toml pins: move them together. The installer job is dsxt's
-# (olympusDSX10_translator/.github/workflows/installer.yml). By hand: Actions > release > Run workflow (the installer
-# is then kept as the run's artifact).
+# On a version tag (YYYY.MM.DD.N): the tests, then instront's own labt-client, built from client_tools/instront.json by
+# labt's reusable workflow, tested on Linux, macOS and Windows and attached to the tag's release
+# (labt-client-instront.mcpb, labt-client-instront-setup.exe, install-labt-client-instront.sh, the programs).
+# The client job's @tag is the labt that pyproject.toml pins: move them together.
+# And the Windows installer of the instrument PC (instront-setup-<version>.exe): built, installed silently on a clean
+# Windows runner, tried on the simulator (the bridge, a request), updated over a running bridge, uninstalled, and
+# attached to the same release. From instront's (labt 2026.12.10.22), itself from dsxt's. By hand: Actions > release >
+# Run workflow (the installer is then kept as the run's artifact).
 name: release
 
 on:
@@ -81,7 +81,7 @@ jobs:
           Write-Host "Using makensis: $mk"
           & $mk /VERSION
 
-      - name: The tests (simulator; the Bluehill helper compiled with .NET Framework's csc)
+      - name: The tests, on Windows (the simulator)
         run: |
           python installer/labt.py install
           python -m pip install -e ".[mcp,test]"
@@ -104,38 +104,41 @@ jobs:
           $dir = "$env:ProgramFiles\instront"
           $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\instront"
           if (Test-Path "$dir\install.log") { Get-Content "$dir\install.log" }
-          # 2: installed with warnings (here: no Bluehill on the runner); anything else but 0 fails
+          # 2: installed with warnings (no Bluehill on the runner); anything else fails
           if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 2) { throw "installer exit code $($p.ExitCode)" }
           if (-not (Select-String -Path "$dir\install.log" -Pattern "the MCP server loads" -Quiet)) { throw "the MCP server did not load" }
           if (-not (Select-String -Path "$dir\install.log" -Pattern "tkinter .*session window .*can open" -Quiet)) { throw "no tkinter in the installed Python" }
           if (-not (Select-String -Path "$dir\install.log" -Pattern "Bluehill's API is not at" -Quiet)) { throw "the missing Bluehill was not reported" }
+          if (-not (Test-Path "$dir\python\Lib\site-packages\instron_translator\helper\BluehillHelper.cs")) { throw "the helper's source is missing" }
           # per machine: HKLM, every account's Start menu, the uninstaller for administrators only, the machine PATH
           if (-not (Test-Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\instront")) { throw "no HKLM uninstall entry" }
-          foreach ($l in @("instront bridge", "instront session", "instront PowerShell", "instront guides", "Connect from another computer (SSH)", "Uninstall instront")) {
+          foreach ($l in @("instront session", "instront PowerShell", "instront guides", "Connect from another computer (SSH)", "instront admin page", "Uninstall instront")) {
             if (-not (Test-Path "$menu\$l.lnk")) { throw "no Start menu shortcut '$l' for every account" }
           }
-          $acl = (icacls "$menu\Uninstall instront.lnk") -join "`n"
-          if ($acl -match "BUILTIN\\Users") { $acl; throw "'Uninstall instront' is visible to Users" }
-          if (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\instront bridge.lnk") { throw "the bridge at log-in is on by default" }
+          foreach ($l in @("instront admin page", "Uninstall instront")) {
+            $acl = (icacls "$menu\$l.lnk") -join "`n"
+            if ($acl -match "BUILTIN\\Users") { $acl; throw "'$l' is visible to Users" }
+          }
+          if (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\instront session.lnk") { throw "the session at log-in is on by default" }
           $mp = [Environment]::GetEnvironmentVariable("Path", "Machine")
           if (-not ($mp -split ";" | Where-Object { $_ -ieq "$dir\bin" })) { throw "instront's bin is not on the machine PATH" }
           if (-not (Select-String -Path "$dir\connect.txt" -Pattern '"instront-mcp"' -Quiet)) { throw "connect.txt does not give instront-mcp" }
           foreach ($d in @("INSTALL.html", "README.html", "TESTING.html")) { if (-not (Test-Path "$dir\docs\$d")) { throw "docs\$d missing" } }
-          if (-not (Test-Path "$dir\python\Lib\site-packages\instron_translator\helper\BluehillHelper.cs")) { throw "the helper's source is missing" }
           # the commands, from the install folder (this step's PATH predates the install)
           & "$dir\bin\instront.cmd" --version
           if ($LASTEXITCODE -ne 0) { throw "instront --version failed" }
           & "$dir\python\python.exe" -m instron_translator.winsetup check
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 2) { throw "winsetup check failed" }
-          # the simulator: the bridge (a console, as the Start menu runs it), its status, the examples, a request
-          # through the detached runner
+          # the simulator: the bridge (in a console: the runner has no desktop for the session window), its status and a
+          # round trip, the examples,
+          # a request through the detached runner (instront's kinds: a reading, the results of the open sample)
           $env:INSTRONT_MODE = "sim"
           $env:INSTRONT_HOME = "$env:RUNNER_TEMP\instront"
           $env:INSTRONT_OUT = "$env:RUNNER_TEMP\instront_runs"
           $bridge = Start-Process "$dir\python\python.exe" -ArgumentList "-m", "instron_translator.cli", "bridge" -WindowStyle Minimized -PassThru
           Start-Sleep -Seconds 6
           & "$dir\bin\instront.cmd" bridge status
-          if ($LASTEXITCODE -ne 0) { throw "the bridge (simulated Bluehill) is not alive" }
+          if ($LASTEXITCODE -ne 0) { throw "the bridge (simulated) is not alive" }
           & "$dir\bin\instront.cmd" bridge ping
           if ($LASTEXITCODE -ne 0) { throw "no round trip through the bridge" }
           & "$dir\bin\instront.cmd" validate "$dir\examples\studies.json" | Out-File -Encoding utf8 validate.json
@@ -202,7 +205,7 @@ jobs:
 
   client:
     needs: tests
-    uses: feranick/lab_translator/.github/workflows/client.yml@2026.12.10.21
+    uses: feranick/lab_translator/.github/workflows/client.yml@2026.12.12.1
     permissions:
       contents: write
     with:

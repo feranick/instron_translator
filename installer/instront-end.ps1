@@ -12,7 +12,7 @@
 #    stop: the runner stops between readings and releases the instrument. A runner is never ended before it was
 #    asked to stop.
 # 2. Then every process whose executable is THIS installation's Python (python.exe or pythonw.exe) ends, and every
-#    Bluehill helper (instront-bluehill.exe: this installation's helper\ folder holds them, and each account's own).
+#    helper program named in $HELPERS (instront's Bluehill helper, instront-bluehill.exe).
 #    Found through Win32_Process (CIM), which reads the path of processes in other logon sessions too (over SSH).
 #    Up to 10 s. Nothing else is touched: not Bluehill, not other Pythons.
 # 3. Exit code 0: none left and python.exe free; 2: some could not be ended, or python.exe is still in use: the
@@ -27,14 +27,18 @@ $ErrorActionPreference = 'Continue'
 function Say([string]$m) { Write-Output "instront: $m" }
 
 $FINAL = @('finished', 'stopped', 'refused', 'failed')
+$HELPERS = @('instront-bluehill.exe')   # the Bluehill helper (bluehill.py): <install>\helper's, and each account's own
 $pyExes = @('python\python.exe', 'python\pythonw.exe') | ForEach-Object {
     try { [IO.Path]::GetFullPath((Join-Path $InstDir $_)).ToLowerInvariant() } catch { $null }
 } | Where-Object { $_ }
 
-function Get-InstrontProcesses {
+function Get-ToolProcesses {
     $py = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.ExecutablePath -and ($pyExes -contains $_.ExecutablePath.ToLowerInvariant()) })
-    $helpers = @(Get-CimInstance Win32_Process -Filter "Name='instront-bluehill.exe'" -ErrorAction SilentlyContinue)
+    $helpers = @()
+    foreach ($h in $HELPERS) {
+        $helpers += @(Get-CimInstance Win32_Process -Filter "Name='$h'" -ErrorAction SilentlyContinue)
+    }
     return $py + $helpers
 }
 
@@ -91,7 +95,7 @@ if ($env:INSTRONT_OUT) { $outs += $env:INSTRONT_OUT }
 $outs += Join-Path $env:USERPROFILE 'instront_runs'
 Get-ChildItem -LiteralPath (Split-Path $env:PUBLIC -Parent) -Directory -ErrorAction SilentlyContinue |
     ForEach-Object { $outs += Join-Path $_.FullName 'instront_runs' }
-foreach ($p in Get-InstrontProcesses) {                   # runners of this installation, wherever INSTRONT_OUT points
+foreach ($p in Get-ToolProcesses) {                   # runners of this installation, wherever INSTRONT_OUT points
     $cl = [string]$p.CommandLine
     if ($cl -match 'run-request\s+"?([^"]+?)"?\s*$') { Add-Folder $Matches[1].Trim() }
 }
@@ -126,10 +130,10 @@ if ($folders.Count -gt 0) {
 }
 
 # ---- 2. every process of this installation's Python that this account can see
-$procs = @(Get-InstrontProcesses)
+$procs = @(Get-ToolProcesses)
 if ($procs.Count -gt 0) {
     Start-Sleep -Seconds 3                 # step 0's processes end by themselves within ~2 s
-    $procs = @(Get-InstrontProcesses)
+    $procs = @(Get-ToolProcesses)
 }
 if ($procs.Count -eq 0) {
     Say "no instront process this account can see is running from $InstDir"
@@ -138,14 +142,14 @@ if ($procs.Count -eq 0) {
     exit 2
 }
 foreach ($p in $procs) {
-    $what = ([string]$p.CommandLine) -replace '^.*?(python(w)?|instront-bluehill)\.exe"?\s*', ''
+    $what = ([string]$p.CommandLine) -replace '^.*?[\\/]?[^\\/]+\.exe"?\s*', ''
     if ($what.Length -gt 90) { $what = $what.Substring(0, 90) + '...' }
     Say "ending instront process $($p.ProcessId) ($($p.Name) $what)"
     Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
 }
 $t0 = Get-Date
 do {
-    $left = @(Get-InstrontProcesses)
+    $left = @(Get-ToolProcesses)
     if ($left.Count -eq 0) { break }
     Start-Sleep -Milliseconds 300
 } while (((Get-Date) - $t0).TotalSeconds -lt 10)

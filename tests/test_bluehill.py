@@ -65,8 +65,9 @@ def test_a_hung_or_dead_helper_is_started_again(fake):
 def served(tmp_path):
     """labt's bridge with the simulated Bluehill, in this process; the Instron through its folder."""
     from lab_translator import bridge
+    from instron_translator import bridge as B
     folder = tmp_path / "bridge"
-    b = bridge.Bridge("instront", bluehill.bridge_verbs(bluehill.SimBluehill()), folder, version="test", mode="sim")
+    b = bridge.Bridge("instront", B.verbs(bluehill.SimBluehill()), folder, version="test", mode="sim")
     b.heartbeat()                           # as `instront bridge` does before it serves
     b.serve_in_background(poll=0.02)
     yield instrument.Instron(bluehill.BridgeLink(folder))

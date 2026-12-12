@@ -9,13 +9,15 @@
   instront cancel ID                          STOP
   instront jobs                               recent requests, who holds the instrument
   instront profile show | set KEY VALUE       the machine profile (a person's: limits, the go-ahead)
-  instront session                            the facility session window (pairing, the request, STOP)
-  instront bridge [--sim]                     the bridge to Bluehill, in this console (in Bluehill's desktop session)
-  instront bridge start | at-logon | stop     ... started in Bluehill's session from anywhere (SSH too) | at each
-                                              log-in of this account | stopped (a scheduled task, "instront bridge")
+  instront session [--minimized]              the session window: the bridge, the request, the go-ahead, STOP (on a
+                                           facility PC labt's, with pairing)
+  instront bridge start | at-logon | stop     the session window opened in this account's desktop from anywhere (SSH
+                                           too) | at each of its log-ins | the task removed ("instront session")
   instront bridge status | ping               the bridge's heartbeat | one round trip through it
+  instront bridge [--sim]                     the bridge alone, in this console (tests, diagnosis)
   instront helper build [--force]             compile the Bluehill helper (at the PC; .NET Framework's csc.exe)
   instront helper probe [--table N] [--sim]   every read op once, straight through the helper, in this session
+  instront connect [--user U] [--host H]      the Claude app's entry for another computer (instront-mcp over SSH)
   instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
   instront admin init [--from DIR]            make the facility folder (an Administrator, once)
   instront admin-feed                         (internal) what `instront admin --ssh` reads over SSH
@@ -69,8 +71,8 @@ def cmd_admin_feed(a):
 
 
 def cmd_session(a):
-    from . import facility_session
-    return facility_session.main()
+    from . import session
+    return session.main(minimized=a.minimized, close_after=a.close_after)
 
 
 def cmd_profile(a):
@@ -82,39 +84,32 @@ def cmd_profile(a):
     return _out(profile.load())
 
 
-TASK = "instront bridge"
-
-
-def _bridge_command() -> tuple[str, str]:
-    """The bridge's command for a scheduled task: pythonw beside this Python (no console window) if there is one."""
-    exe = Path(sys.executable)
-    w = exe.with_name("pythonw.exe")
-    return str(w if w.exists() else exe), "-m instron_translator.cli bridge"
-
-
 def cmd_bridge(a):
-    from . import bluehill, config
-    from lab_translator import winsetup as W
+    from . import bridge
     if a.action == "serve":
-        return bluehill.serve(sim=True if a.sim else None)
+        return bridge.serve(sim=True if a.sim else None)
     if a.action == "status":
-        hb = bluehill.BridgeLink().heartbeat()
+        from . import config
+        hb = bridge.Link().heartbeat()
         return _out({"ok": hb["alive"], "folder": str(config.bridge_dir()), **hb})
     if a.action == "ping":
+        from lab_translator.bridge import BridgeError
         t = __import__("time").time()
         try:
-            bluehill.BridgeLink().call("hello", timeout_s=15)
-        except bluehill.BluehillError as ex:
+            r = bridge.Link().call("ping", timeout_s=15)
+        except BridgeError as ex:
             return _out({"ok": False, "errors": [str(ex)]})
-        return _out({"ok": True, "round_trip_s": round(__import__("time").time() - t, 3)})
+        return _out({"ok": True, "round_trip_s": round(__import__("time").time() - t, 3), "bridge": r})
+    from lab_translator import winsetup as W
+    from . import config
     log = W.Log()
-    cmd, args = _bridge_command()
+    cmd, args = bridge.command()
     if a.action == "start":
-        ok = W.start_in_desktop(TASK, cmd, args, log=log, workdir=str(config.home()))
+        ok = W.start_in_desktop(bridge.TASK, cmd, args, log=log, workdir=str(config.home()))
     elif a.action == "at-logon":
-        ok = W.register_at_logon(TASK, cmd, args, log=log, workdir=str(config.home()), start=True)
+        ok = W.register_at_logon(bridge.TASK, cmd, args, log=log, workdir=str(config.home()), start=True)
     else:
-        ok = W.remove_task(TASK, log=log)
+        ok = W.remove_task(bridge.TASK, log=log)
     return 0 if ok else 1
 
 
@@ -123,6 +118,12 @@ def cmd_helper(a):
     if a.action == "build":
         return _out(bluehill.build(force=a.force))
     return _out(bluehill.probe(table=a.table, sim=a.sim), ok=True)
+
+
+def cmd_connect(a):
+    from . import winsetup
+    print(winsetup.connect(a.user, a.host, a.on_path), flush=True)
+    return 0
 
 
 def cmd_run_request(a):
@@ -158,22 +159,27 @@ def main(argv=None) -> int:
     p.add_argument("action", nargs="?", default="show", choices=["show", "set"])
     p.add_argument("key", nargs="?")
     p.add_argument("value", nargs="?")
-    sub.add_parser("session")
+    p = sub.add_parser("session")
+    p.add_argument("--minimized", action="store_true", help="open the window minimized (at log-in, from SSH)")
+    p.add_argument("--close-after", type=float, help=argparse.SUPPRESS)          # tests: end the session after S s
+    p = sub.add_parser("bridge")
+    p.add_argument("action", nargs="?", default="serve", choices=["serve", "start", "at-logon", "stop", "status", "ping"])
+    p.add_argument("--sim", action="store_true", help="serve the simulated instrument")
+    p = sub.add_parser("helper")
+    p.add_argument("action", choices=["build", "probe"])
+    p.add_argument("--force", action="store_true", help="build: again, even if it is there")
+    p.add_argument("--table", type=int, default=0, help="probe: read this results table (1 or 2) too")
+    p.add_argument("--sim", action="store_true", help="probe: the simulated Bluehill")
+    p = sub.add_parser("connect", help="the Claude app's entry for another computer: instront-mcp over SSH")
+    p.add_argument("--user", help="the account to log in as (default this one)")
+    p.add_argument("--host", help="this PC's name as the other computer reaches it (default its full name)")
+    p.add_argument("--on-path", action="store_true", help="instront-mcp is on the machine's PATH (the installer's)")
     p = sub.add_parser("admin")
     p.add_argument("action", nargs="?", default="page", choices=["page", "init"])
     p.add_argument("--ssh", help="USER@PC: the instrument PC's page from this computer, over SSH")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--from", dest="copy_from", help="init: the folder to copy (default this account's INSTRONT_HOME)")
-    p = sub.add_parser("bridge")
-    p.add_argument("action", nargs="?", default="serve",
-                   choices=["serve", "status", "ping", "start", "at-logon", "stop"])
-    p.add_argument("--sim", action="store_true", help="serve the simulated Bluehill")
-    p = sub.add_parser("helper")
-    p.add_argument("action", choices=["build", "probe"])
-    p.add_argument("--force", action="store_true", help="build: again, even if it is there")
-    p.add_argument("--table", type=int, default=0, help="probe: read this results table (1 or 2) too")
-    p.add_argument("--sim", action="store_true", help="probe: the simulated Bluehill")
     sub.add_parser("admin-feed")
     p = sub.add_parser("run-request")
     p.add_argument("folder")
@@ -186,12 +192,14 @@ def main(argv=None) -> int:
             return cmd_profile(a)
         if a.cmd == "session":
             return cmd_session(a)
-        if a.cmd == "admin":
-            return cmd_admin(a)
         if a.cmd == "bridge":
             return cmd_bridge(a)
         if a.cmd == "helper":
             return cmd_helper(a)
+        if a.cmd == "connect":
+            return cmd_connect(a)
+        if a.cmd == "admin":
+            return cmd_admin(a)
         if a.cmd == "admin-feed":
             return cmd_admin_feed(a)
         if a.cmd == "run-request":

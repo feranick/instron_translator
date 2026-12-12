@@ -11,8 +11,10 @@ bridge (planning.md 1.3). **Today it reads only**: live readings of Bluehill's c
 time) and the results tables of the sample the operator has open in Bluehill. It does not start tests, move the
 crosshead, open samples or answer Bluehill's dialogs: those stay with the operator, in Bluehill (planning.md 2).
 
-At the PC (TESTING.md, phase 0): `instront helper build` once, then `instront bridge` in the session where Bluehill
-runs (or `instront bridge start` from SSH, `instront bridge at-logon` for every log-in).
+At the PC: the setup (INSTALL.md) builds the Bluehill helper; then **Start > instront > instront session** in the
+account where Bluehill runs: the session window, which runs the bridge to Bluehill and shows Bluehill's state, force
+and displacement, the request and STOP (or `instront bridge start` from SSH, `instront bridge at-logon` at every
+log-in).
 
 ## Install
 
@@ -28,11 +30,14 @@ pytest -q tests                     # on the simulated instrument
 
 | | |
 |---|---|
-| a chat on the instrument PC or over SSH | `instront-mcp` (stdio) |
+| the instrument PC | `instront-setup-<version>.exe` from the releases (https://github.com/feranick/instron_translator/releases): `INSTALL.md` |
+| a chat on the instrument PC or over SSH | `instront-mcp` (stdio); `instront connect` gives the Claude app's entry for another computer |
+| the session window at the PC (the bridge to Bluehill, the request, the go-ahead, STOP) | `instront session`; `instront bridge start` (from SSH), `bridge status`, `bridge ping` |
 | a facility user's chat | `instront session` at the PC, then labt-client pairs (labt's USER_GUIDE) |
 | the command line | `instront --help` |
+| the session window at the PC (the bridge to Bluehill, the request, STOP) | `instront session`; `instront bridge start` (from SSH), `bridge status`, `bridge ping` |
+| the Claude app's entry for another computer | `instront connect` |
 | the simulator | `INSTRONT_MODE=sim` (`instront bridge --sim` serves it through a bridge) |
-| the bridge to Bluehill | `instront bridge` (in Bluehill's session), `instront bridge start` (from SSH), `instront bridge status` |
 
 ## Documents
 
@@ -40,4 +45,4 @@ pytest -q tests                     # on the simulated instrument
 instront for the instrument), `planning.md` (what was found and decided), `TESTING.md`
 (the tests at the instrument), `CHANGELOG.md`. The vendor's documents and the kit's probes: `other/`.
 
-Generated from labt's translator template (labt 2026.12.10.20); `copier update` brings its later changes.
+Generated from labt's translator template (labt 2026.12.12.1); `copier update` brings its later changes.

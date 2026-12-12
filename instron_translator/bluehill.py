@@ -4,7 +4,7 @@ Bluehill's API (Bluehill.API.dll: x86, .NET Framework 4.7.2, WCF over net.pipe) 
 in the same desktop session (DEVELOPMENT.md, 2026-12-10). So:
 
   instront (CLI, MCP server, runner; over SSH too)
-     -> labt's bridge (`instront bridge`, a Python process in Bluehill's desktop session; files in its folder)
+     -> labt's bridge (bridge.py: in the session window, in Bluehill's desktop session; files in its folder)
         -> the helper (helper/BluehillHelper.cs, built on the PC with the .NET Framework's csc.exe; JSON lines)
            -> Bluehill.API.dll -> Bluehill
 
@@ -350,73 +350,17 @@ class SimBluehill:
         pass
 
 
-# ==================================================================== the bridge (in Bluehill's desktop session)
-ALLOWANCE_S = {"hello": 30, "status": 45, "read": 30, "results": 90, "units": 30}
-START_HINT = ("start it at the PC, in the session where Bluehill runs (Start > instront > instront bridge), or from "
-              "SSH with `instront bridge start` while that account is logged on")
-
-
-def bridge_verbs(link) -> dict:
-    """labt bridge verbs passing each op to `link` (the helper, or SimBluehill). A failure is an answer
-    ({ok: false, error, code}), so the caller gets Bluehill's own words."""
-    from lab_translator import bridge
-
-    def verb(op):
-        def fn(ctx):
-            try:
-                return {"ok": True, "result": link.call(op, ctx.args, timeout_s=max(1.0, ctx.remaining() - 1.0))}
-            except BluehillError as ex:
-                return {"ok": False, "error": str(ex), "code": ex.code}
-        return fn
-
-    verbs = {op: bridge.Verb(verb(op), ALLOWANCE_S[op], tier=0, doc=f"Bluehill: {op}") for op in OPS}
-    verbs["ping"] = bridge.Verb(lambda ctx: {"ok": True, "result": {"pong": time.time()}}, 5, tier=0)
-    return verbs
-
-
-def make_bridge(sim: bool | None = None):
-    from lab_translator import bridge
-    from . import __version__
-    sim = config.simulated() if sim is None else sim
-    link = SimBluehill() if sim else HelperProcess(log=config.bridge_dir() / "helper.log")
-    folder = config.bridge_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-
-    def info():
-        """For the heartbeat, every few seconds: never an op (it would wait behind a running one and leave the
-        heartbeat stale); what the last op found."""
-        last = getattr(link, "last", None)
-        if sim:
-            return {"reachable": bool(SimBluehill()._s().get("running")), "why": "simulated"}
-        if not last:
-            return {"reachable": None, "why": "no op yet (the first one starts the helper and attaches)"}
-        return {"reachable": bool(last.get("ok")), "why": last.get("why"), "last_op": last.get("op"),
-                "at": last.get("t")}
-
-    b = bridge.Bridge("instront", bridge_verbs(link), folder, version=__version__, info=info,
-                      mode="sim" if sim else "bluehill")
-    return b, link
-
-
-def serve(sim: bool | None = None, out=print) -> int:
-    """`instront bridge`: serve in this console until Ctrl+C, or the setup's request to end."""
-    from lab_translator import bridge
-    from lab_translator.lock import InstrumentLock
-    from .runner import LIFE
-    b, link = make_bridge(sim)
-    try:
-        return bridge.main_serve(b, lifecycle=LIFE, holding=lambda: InstrumentLock(config.lock_path()).holder(),
-                                 out=out, start_hint="")
-    finally:
-        link.close()
+# ==================================================================== the bridge's link (anywhere)
+ALLOWANCE_S = {"hello": 30, "status": 45, "read": 30, "results": 90, "units": 30}     # each op's time in the bridge
 
 
 class BridgeLink:
-    """The ops from anywhere (any session, over SSH), through the bridge's folder."""
+    """Bluehill's ops from anywhere (any session, over SSH), through the bridge (bridge.py) in Bluehill's session."""
 
     def __init__(self, folder: Path | None = None):
-        from lab_translator import bridge
-        self.client = bridge.Client("instront", folder or config.bridge_dir(), start_hint=START_HINT)
+        from . import bridge as B
+        self.link = B.Link(folder)
+        self.client = self.link.client
 
     def call(self, op: str, args: dict | None = None, timeout_s: float = 30.0):
         from lab_translator import bridge
@@ -430,10 +374,7 @@ class BridgeLink:
         return out.get("result")
 
     def heartbeat(self) -> dict:
-        hb = self.client.heartbeat()
-        ok, why = self.client.alive(hb)
-        return {"alive": ok, "why": why, **{k: hb.get(k) for k in ("version", "mode", "pid", "state", "verb",
-                                                                   "age_s", "instrument")}}
+        return self.link.heartbeat()
 
     def close(self) -> None:
         pass

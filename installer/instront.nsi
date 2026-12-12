@@ -3,13 +3,13 @@
 ; STAGE holds python\ (the embeddable Python with every package in Lib\site-packages, and tkinter), bin\ (launchers),
 ; docs\, examples\. Per machine, as dsxt's (its model): an administrator installs it in C:\Program Files\instront for
 ; every account; instront and instront-mcp on the machine's PATH (every account, SSH logins); the Start menu for every
-; account (instront bridge: the bridge to Bluehill in a console; instront session: the facility's session window;
-; instront PowerShell, the guides; Uninstall for administrators only); optionally the bridge at log-in. The Bluehill
-; helper is compiled here, at install time, against the Bluehill.API.dll installed on this PC (helper\). Each account
-; keeps its own profile and results (~\instront, ~\instront_runs). Python does the rest
-; (instron_translator.winsetup): checks, the helper, precompiling, PATH, connect.txt. The facility session's port
-; (8923, TCP) is opened in the firewall for users' chats (an optional section); a facility folder
-; (C:\ProgramData\instront, made by `instront admin init`) is kept on uninstall.
+; account (instront session: the session window, which runs the bridge, shows the request and STOP, and on a
+; facility PC pairs users' chats; instront PowerShell, the guides; the admin page and Uninstall for administrators
+; only); optionally the session at log-in. Each account keeps its own profile and results (~\instront, ~\instront_runs). Python does the rest
+; (instron_translator.winsetup): checks, the instrument's own (winsetup.instrument_checks: Bluehill's API, the helper built), precompiling, PATH,
+; connect.txt. The facility session's port (8923, TCP) is opened in the firewall for users' chats (an optional
+; section); the facility folder (C:\ProgramData\instront, `instront admin init`: an optional section) is kept on
+; uninstall. From instront's (labt 2026.12.10.22), itself from dsxt's.
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -50,7 +50,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
-VIAddVersionKey "LegalCopyright" "MIT license"
+VIAddVersionKey "LegalCopyright" "${PUBLISHER}"
 
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -60,9 +60,9 @@ VIAddVersionKey "LegalCopyright" "MIT license"
 
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "${APPNAME} ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "This installs instront for every account on this PC: LLM apps read the Instron 68TM-50 through Bluehill Universal's own API (live readings, the open sample's results).$\r$\n$\r$\nIt goes to C:\Program Files\instront, with its own Python and every package; the Bluehill helper is built here, against this PC's Bluehill. Each account keeps its own profile and results. Bluehill can stay open.$\r$\n$\r$\ninstront's running processes are ended for the update (a running request is stopped cleanly first)."
+!define MUI_WELCOMEPAGE_TEXT "This installs instront for every account on this PC: LLM apps run the Instron (Instron 68TM-50) through Bluehill, each action that changes the instrument after a person's go-ahead, with what the instrument did read back.$\r$\n$\r$\nIt goes to C:\Program Files\instront, with its own Python and every package. Each account keeps its own profile and results; Bluehill can stay open.$\r$\n$\r$\ninstront's running processes are ended for the update (a running request is stopped cleanly first)."
 !define MUI_FINISHPAGE_TITLE "instront is installed"
-!define MUI_FINISHPAGE_TEXT "Next steps:$\r$\n$\r$\n1. Start > instront > instront bridge, in the account where Bluehill runs (or tick 'the bridge at log-in').$\r$\n2. A person who knows the frame: instront profile show, then instront profile set reviewed true.$\r$\n3. A first look: Start > instront > instront PowerShell, then instront instrument.$\r$\n4. The Claude app here (instront-mcp) or on another computer: connect.txt has its entry (instront-mcp over SSH)."
+!define MUI_FINISHPAGE_TEXT "Next steps:$\r$\n$\r$\n1. Start > instront > instront session, in the account where Bluehill runs (or tick 'the session at log-in'): it runs the bridge.$\r$\n2. A person who knows the instrument: instront profile show, then instront profile set reviewed true.$\r$\n3. A first look: Start > instront > instront PowerShell, then instront instrument.$\r$\n4. The Claude app here (instront-mcp) or on another computer: connect.txt has its entry (instront-mcp over SSH)."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Show how to connect from another computer"
 !define MUI_FINISHPAGE_RUN_FUNCTION OpenConnect
@@ -71,7 +71,7 @@ VIAddVersionKey "LegalCopyright" "MIT license"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION OpenGuide
 !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 
-!define MUI_CUSTOMFUNCTION_ABORT InstrontAbort
+!define MUI_CUSTOMFUNCTION_ABORT ToolAbort
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
@@ -108,9 +108,8 @@ FunctionEnd
 !macroend
 
 ; instront's own processes end first (instront-end.ps1: a running request gets STOP and up to 60 s to stop; then the
-; bridge, the MCP servers the Claude app started over SSH, the session window from this folder, and the Bluehill
-; helpers end)
-!macro EndInstront
+; bridge, the MCP servers the Claude app started over SSH, the session window from this folder end)
+!macro EndTool
   ${If} ${FileExists} "$INSTDIR\python\python.exe"
     InitPluginsDir
     File "/oname=$PLUGINSDIR\instront-end.ps1" "instront-end.ps1"
@@ -122,7 +121,7 @@ FunctionEnd
 !macroend
 
 ; python.exe still in use after that: its files cannot be replaced. $2 = "1" while it is.
-!macro InstrontLocked
+!macro ToolLocked
   StrCpy $2 "0"
   ${If} ${FileExists} "$INSTDIR\python\python.exe"
     ClearErrors
@@ -140,7 +139,7 @@ FunctionEnd
 !macro WaitUnlocked
   StrCpy $1 0
   ${Do}
-    !insertmacro InstrontLocked
+    !insertmacro ToolLocked
     ${If} $2 == "0"
     ${OrIf} $1 > 30
       ${ExitDo}
@@ -155,7 +154,7 @@ FunctionEnd
     ExecShellWait "runas" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\instront-end.ps1" -InstDir "$INSTDIR" -RunnerWaitS 10' SW_SHOWMINIMIZED
     StrCpy $1 0
     ${Do}
-      !insertmacro InstrontLocked
+      !insertmacro ToolLocked
       ${If} $2 == "0"
       ${OrIf} $1 > 20
         ${ExitDo}
@@ -166,11 +165,11 @@ FunctionEnd
     instront_no_elevate:
   ${EndIf}
   ${Do}
-    !insertmacro InstrontLocked
+    !insertmacro ToolLocked
     ${If} $2 == "0"
       ${ExitDo}
     ${EndIf}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "An instront process from $INSTDIR could not be ended (another Windows user's, or one with administrator rights).$\r$\n$\r$\nEnd it (Task Manager, Details: python.exe from $INSTDIR\python, or instront-bluehill.exe), then press Retry." /SD IDCANCEL IDRETRY +2
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "An instront process from $INSTDIR could not be ended (another Windows user's, or one with administrator rights).$\r$\n$\r$\nEnd it (Task Manager, Details: python.exe from $INSTDIR\python), then press Retry." /SD IDCANCEL IDRETRY +2
     Abort "instront is still running: nothing was changed."
   ${Loop}
 !macroend
@@ -190,7 +189,7 @@ FunctionEnd
       IntOp $1 $1 + 1
       ${If} $1 == 4
       ${OrIf} $1 == 12
-        !insertmacro EndInstront                   ; an instront started again meanwhile (the Claude app reconnecting)
+        !insertmacro EndTool                   ; an instront started again meanwhile (the Claude app reconnecting)
       ${EndIf}
       ${If} $1 > 20
         DetailPrint "${NAME} could not be moved aside: deleted in place"
@@ -213,7 +212,7 @@ Function .onInstFailed
   Call RemoveMarker
 FunctionEnd
 
-Function InstrontAbort                                  ; MUI's own .onUserAbort calls it (MUI_CUSTOMFUNCTION_ABORT)
+Function ToolAbort                                  ; MUI's own .onUserAbort calls it (MUI_CUSTOMFUNCTION_ABORT)
   Call RemoveMarker
 FunctionEnd
 
@@ -225,7 +224,7 @@ Section "instront (required)" SecCore
   FileOpen $0 "$INSTDIR\instront-installing" w
   FileWrite $0 "instront ${VERSION} is being installed$\r$\n"
   FileClose $0
-  !insertmacro EndInstront
+  !insertmacro EndTool
   !insertmacro WaitUnlocked
   SetOutPath "$INSTDIR"
   DetailPrint "Moving the previous version's program files aside (profiles and results are kept)"
@@ -236,7 +235,7 @@ Section "instront (required)" SecCore
   !insertmacro MoveAside bin
   !insertmacro MoveAside docs
   !insertmacro MoveAside examples
-  !insertmacro MoveAside helper
+  !insertmacro MoveAside helper                    ; the Bluehill helper the setup built (winsetup.instrument_checks)
   File /r "${STAGEFILES}"
   Call RemoveMarker
   RMDir /r "$INSTDIR\.old"                         ; what is still held stays until the next installation
@@ -262,24 +261,29 @@ SectionEnd
 
 Section "Start menu for every account" SecMenu
   CreateDirectory "$SMPROGRAMS\instront"
-  CreateShortcut "$SMPROGRAMS\instront\instront bridge.lnk" "$INSTDIR\python\python.exe" "-m instron_translator.cli bridge" \
-    "$INSTDIR\python\python.exe" 0
+  Delete "$SMPROGRAMS\instront\instront bridge.lnk"           ; labt 2026.12.10.22's: the bridge is in the session now
   CreateShortcut "$SMPROGRAMS\instront\instront session.lnk" "$INSTDIR\python\pythonw.exe" "-m instron_translator.cli session" \
     "$INSTDIR\python\pythonw.exe" 0
   CreateShortcut "$SMPROGRAMS\instront\instront PowerShell.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" \
     '-NoExit -NoLogo -ExecutionPolicy Bypass -File "$INSTDIR\bin\instront-shell.ps1"' "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" 0
   CreateShortcut "$SMPROGRAMS\instront\instront guides.lnk" "$INSTDIR\docs"
   CreateShortcut "$SMPROGRAMS\instront\Connect from another computer (SSH).lnk" "$INSTDIR\connect.txt"
+  CreateShortcut "$SMPROGRAMS\instront\instront admin page.lnk" "$INSTDIR\bin\instront.cmd" "admin" "$INSTDIR\python\python.exe" 0
+  !insertmacro AdminsOnly "$SMPROGRAMS\instront\instront admin page.lnk"
   CreateShortcut "$SMPROGRAMS\instront\Uninstall instront.lnk" "$INSTDIR\uninstall.exe"
   !insertmacro AdminsOnly "$SMPROGRAMS\instront\Uninstall instront.lnk"
 SectionEnd
 
-; Unticked by default: the bridge then starts at every log-in of every account, in a minimized console, in that
-; account's desktop session (where Bluehill runs); it attaches to Bluehill at the first request, Bluehill open or not
-; at log-in. A second bridge for the same folder refuses to start (labt), so one serves.
-Section /o "Start the bridge at log-in (every account)" SecLogin
-  CreateShortcut "$SMSTARTUP\instront bridge.lnk" "$INSTDIR\python\python.exe" "-m instron_translator.cli bridge" \
-    "$INSTDIR\python\python.exe" 0 SW_SHOWMINIMIZED
+; Unticked by default (as dsxt's): the session window then opens, minimized, at every log-in of every account, in
+; that account's desktop session (where Bluehill runs), with the bridge. A second session or bridge for the same
+; folder brings the first forward or refuses (labt), so one serves.
+Section /o "Start the session at log-in (every account)" SecLogin
+  CreateShortcut "$SMSTARTUP\instront session.lnk" "$INSTDIR\python\pythonw.exe" "-m instron_translator.cli session --minimized" \
+    "$INSTDIR\python\pythonw.exe" 0 SW_SHOWMINIMIZED
+SectionEnd
+
+Section "-old shortcuts"
+  Delete "$SMSTARTUP\instront bridge.lnk"                        ; labt 2026.12.10.22's bridge at log-in
 SectionEnd
 
 ; The facility session (labt): users' chats reach the session's HTTPS port from their own computers.
@@ -290,12 +294,18 @@ Section "Open port 8923 for users' chats (facility PC)" SecFirewall
   Pop $0
 SectionEnd
 
+; Unticked: an admin's choice, once. `instront admin init` (labt) makes C:\ProgramData\instront from this account's
+; ~\instront (the reviewed profile), the first policy (nobody allowed; this account an admin), the session's certificate
+; and the folders' permissions. Nothing is changed when the folder exists. After -setup: the packages must load first.
+Section /o "Make this a facility PC (instront admin init)" SecFacility
+SectionEnd
+
 Section "-setup" SecSetup
   StrCpy $1 "--compile"
   ${If} ${SectionIsSelected} ${SecPath}
     StrCpy $1 "$1 --path"
   ${EndIf}
-  DetailPrint "Setting up (checks, the Bluehill helper, precompiling, PATH, connect.txt): a minute or two"
+  DetailPrint "Setting up (checks, precompiling, PATH, connect.txt): a minute or two"
   nsExec::ExecToLog '"${PY}" -m instron_translator.winsetup install $1'
   Pop $0
   ${If} $0 == "1"
@@ -309,12 +319,28 @@ Section "-setup" SecSetup
   ${EndIf}
 SectionEnd
 
+Section "-facility"
+  ${If} ${SectionIsSelected} ${SecFacility}
+    ${If} ${FileExists} "$COMMONPROGRAMDATA\instront\facility.json"
+      DetailPrint "The facility folder exists already ($COMMONPROGRAMDATA\instront): kept as it is"
+    ${Else}
+      DetailPrint "instront admin init: the facility folder, its policy and certificate"
+      nsExec::ExecToLog '"${PY}" -m instron_translator.cli admin init'
+      Pop $0
+      ${If} $0 != "0"
+        MessageBox MB_OK|MB_ICONEXCLAMATION "instront admin init did not finish ($0): see the details above; it can be run again later (instront PowerShell, as an administrator)." /SD IDOK
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the bridge to Bluehill (and its helper, built here against this PC's Bluehill), the facility session and admin page (labt), the MCP server, a private Python with every package (numpy, mcp, labt, Tk), the guides and examples."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the session window with the bridge to Bluehill, the facility's pairing and admin page (labt), the MCP server, the Bluehill helper (built here, against this PC's Bluehill), a private Python with every package (numpy, mcp, labt, Tk), the guides and examples."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "instront and instront-mcp for every account, also over SSH (the Claude app's entry is then simply instront-mcp)."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront bridge, instront session, instront PowerShell, the guides, Connect from another computer. Administrators only: Uninstall."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecLogin} "The bridge starts in a minimized console at every log-in, in the desktop where Bluehill runs. Off: start it from the Start menu (or instront bridge start over SSH) when needed."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecLogin} "The session window (and its bridge) opens minimized at every log-in, in the desktop where Bluehill runs. Off: open it from the Start menu, or with instront bridge start over SSH."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFirewall} "A facility PC (instront admin init): the firewall lets users' chats reach instront session on TCP 8923 (domain and private networks). Off: no one else can pair."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecFacility} "Once, by an administrator: instront admin init makes C:\ProgramData\instront (policy, usage, the session's certificate) from this account's profile. Kept as it is if it exists."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function .onInit
@@ -334,7 +360,7 @@ Function un.onInit
 FunctionEnd
 
 Section "Uninstall"
-  !insertmacro EndInstront
+  !insertmacro EndTool
   !insertmacro WaitUnlocked
   ${If} ${FileExists} "${PY}"
     DetailPrint "Removing the PATH entry"
@@ -342,6 +368,7 @@ Section "Uninstall"
     Pop $0
   ${EndIf}
   RMDir /r "$SMPROGRAMS\instront"
+  Delete "$SMSTARTUP\instront session.lnk"
   Delete "$SMSTARTUP\instront bridge.lnk"
   RMDir /r "$INSTDIR\python"
   RMDir /r "$INSTDIR\bin"

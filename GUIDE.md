@@ -1,6 +1,6 @@
 # Building instront: the guide
 
-instront was generated from labt's translator template (labt 2026.12.10.20). It already runs, end to end, on a
+instront was generated from labt's translator template (labt 2026.12.12.1). It already runs, end to end, on a
 simulated instrument: the study format and its validation, a request in its own process, the instrument lock (one
 request at a time, whoever's), the go-ahead of a person before anything moves, STOP, the MCP server, the facility
 mode (policy, usage, sessions, the session window, the admin page) and its own labt-client release. What is left is
@@ -35,12 +35,20 @@ instront confirm <id> yes               # the go-ahead for the `move` study, as 
 ```
 
 Then connect a chat to `instront-mcp` with `INSTRONT_MODE=sim` and ask it to run the examples: the instructions,
-the go-ahead and STOP work as they will on the instrument.
+the go-ahead and STOP work as they will on the instrument. `instront session` opens the session window on the
+simulator: the bridge, the request, Yes / No and STOP.
+
+Next, before any work on the instrument: the infrastructure (`NEW_TRANSLATOR.md` steps 6 and 7): the installer
+built by the release workflow and installed at the PC, the session window with its bridge, the chat's entry over SSH
+(`instront connect`). Every test after that runs from a chat or over Remote Desktop, and each version reaches the PC
+as one setup.
 
 Every place that is the instrument's is marked `TEMPLATE:` (`grep -rn TEMPLATE: .`):
 `instrument.py` (the verbs, `connect()`), `studies.py` (the kinds, their checks and estimates, the go-ahead's
 question), `profile.py` (the instrument's limits), `facility.py` (the `Limit`s an admin may lower, `_reach`),
-`runner.py` (`KIND_RUNNERS`), `mcp_server.py` (`INSTRUCTIONS`), `winsetup.py` (the imports to check),
+`runner.py` (`KIND_RUNNERS`), `mcp_server.py` (`INSTRUCTIONS`), `bridge.py` (the verbs in the desktop session),
+`session.py` (`Panel.rows`: the instrument in the session window), `winsetup.py` (the imports and checks at install),
+`installer/` (the instrument's own steps),
 `.github/workflows/release.yml` (the client's title and keywords), `pyproject.toml` (the instrument's libraries).
 
 ## 3. Finding the control surface
@@ -59,6 +67,26 @@ Look in this order, and probe before you build (a script that reads one value an
 
 Whichever it is, keep it behind `instrument.Instrument`: a few verbs, used by the runner and the session window and by
 nothing else. The simulator implements the same verbs, so everything above them is tested without the instrument.
+
+**When the software can be reached only from its own desktop session**: UI Automation (dsxt), DDE (ftirt, OMNIC),
+an API that attaches to the running program (instront, Bluehill). A command from SSH, or a service in session 0, cannot
+reach it. Then the verbs run in labt's desktop-session bridge (`lab_translator.bridge`), which the project already has
+(`instron_translator/bridge.py`, with `ping` and `status`), and which the rest of instront (CLI, MCP server, runner, over
+SSH too) calls through files: `bridge.Link().call(verb, args)`. Add the instrument's verbs to `bridge.verbs()`
+(`Verb(fn, allowance_s, tier)`) and how the instrument is to `bridge.info()` (for the heartbeat); `Instrument`'s
+methods then call the bridge. dsxt's bridge is the one it was taken from; ftirt's and instront's use it.
+
+**The bridge runs in the session window, not beside it** (`instron_translator/session.py`; labt's `bridge.Host` and
+`sessionui`; dsxt's and ftirt's sessions, Nicola 2026-12-11). A person at the PC sees in one window the bridge, the
+instrument (`Panel.rows`), the request with its go-ahead question (Yes / No) and STOP, and the last steps; End session
+ends the bridge after a running request has put the set-up back; one window at a time; `instront bridge start` over SSH
+opens it, minimized, in the account's desktop. On a facility PC the window is labt's, with pairing, hosting the same
+bridge and showing the same `Panel`. **The panel never waits**: its `view()` runs on the window's thread every
+second, in the process that serves the bridge, so it reads files only (the bridge's heartbeat, whose `instrument` is
+what `bridge.info()` found; the request's folder), never the instrument: ftirt 2026.12.11.48 asked OMNIC from there
+and slowed the whole desktop. A windowless bridge (ftirt's first, at log-in) hides what runs and leaves nothing
+at the PC to stop it. When the probes work over SSH too, remove `bridge.py` (it says what goes with it); the session
+window stays.
 
 The instrument's own files and logs are a second source: they record what was really done (dsxt reads each `.dsx`
 file's recorded conditions). They can also be wrong; see the pitfalls.
@@ -107,6 +135,8 @@ The tests, the release's checks and a new chat's first tries all run on it.
 ## 7. At the instrument, in phases
 
 Follow dsxt's `TESTING.md`: each phase written down before it is run, with what to look at and what counts as passed.
+Run them through the infrastructure (section 2): each version installed with its setup, the requests from a chat,
+the go-ahead and STOP in the session window at the PC.
 
 1. **Discovery and reading only**: every value the instrument shows, read and compared with its own screen.
 2. **Settings without motion**: set, read back, put back.
@@ -119,12 +149,26 @@ how the next person finds what happened.
 
 ## 8. The installer of the instrument PC
 
-Not in the template: it depends on the instrument's software and libraries. Start from dsxt's or phnt's
-(`installer/`, `.github/workflows/installer.yml`): an embeddable Python with Tk, labt built from its tag
-(`installer/labt.py wheel`), the commands on the machine's PATH, the Start menu, the firewall rule for the session's
-port (8923), `instront admin init` after a first install, and the setup's checks through `winsetup.py`
-(`python -m instron_translator.winsetup check` must log "the MCP server loads"). The release workflow's `client` job already
-builds instront's labt-client; the installer job joins it there.
+The project has it from the start (`installer/`, the `installer` job of `.github/workflows/release.yml`; from
+instront's, itself from dsxt's): `build_installer.py` stages python.org's embeddable Python with every package
+(Windows wheels: nothing is compiled at the PC) and Tk, labt built from its tag (`installer/labt.py wheel`), the
+launchers, the guides (`README.md`, `INSTALL.md`, as HTML too) and the examples, then NSIS makes
+`instront-setup-<version>.exe`. The setup installs per machine (`C:\Program Files\instront`), puts `instront` and
+`instront-mcp` on the machine's PATH (SSH logins see them), makes the Start menu (instront session,
+PowerShell, the guides; the admin page and Uninstall for administrators), opens the session's port (8923),
+optionally opens the session window at every log-in (off by default) and runs `instront admin init`, and runs `python -m instron_translator.winsetup install`: the checks ("the MCP
+server loads"), precompiling, PATH, `connect.txt` (the Claude app's entry on another computer).
+
+An update first ends instront's processes (`installer/instront-end.ps1`): a running request gets STOP and up to 60 s
+to put the set-up back (its runner's pid is in the request folder's `runner.json`), the processes started before it
+end by themselves (`python\instront-exit`, labt's lifecycle), and a instront started meanwhile ends at once
+(`instront-installing`, read in `instron_translator/__init__.py`).
+
+What is the instrument's (`TEMPLATE:` marks each): its checks at install time (`winsetup.instrument_checks`: its
+software where instront expects it; a helper built against the vendor's installed API, as instront's); a vendor Python
+library tied to one Python version (`DEFAULT_PYTHON` in `build_installer.py`); helper programs the end script must
+end (`$HELPERS`); whether the session window opens at log-in by default;
+`TESTING.md` among the guides once it exists; the release job's request on the simulator, with the instrument's kinds.
 
 ## 9. Pitfalls already met
 

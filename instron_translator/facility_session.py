@@ -1,63 +1,69 @@
 """facility_session.py: `instront session` on a facility PC: labt's session window with instront's part.
 
 labt's window shows whose session it is, the line to pair a chat (with its QR code), End session, and instront's part
-through `Panel`: the instrument now, the request with its go-ahead question (Yes / No) and STOP.
+through session.Panel: the Instron now, the bridge, the request with its go-ahead question (Yes / No) and STOP.
+
+The window also hosts the bridge when none serves its folder (ftirt's, from dsxt's): a user who starts a session at the
+PC has the bridge in their own desktop, where their Bluehill runs. It stops with the session (End session, the
+window closed, the setup's request to end), after a running request has put the set-up back (labt's end_when_free).
+
+The panel's view() runs on the window's thread every second, with the bridge in this process: it reads files only
+(the bridge's heartbeat, the request's folder), never the instrument (labt.sessionui; ftirt 2026.12.11.48).
 """
 from __future__ import annotations
 
-from lab_translator import goahead
-from lab_translator import requests as R
+from . import config, session
+from .facility import FAC, with_instructions
 
-from . import api, instrument
-from .facility import FAC, _holder, with_instructions
-
-WHERE = "the session window at the PC"
+HOSTED: dict = {}               # the bridge this window hosts, if it hosts one
 
 
-class Panel:
-    """What labt's session window shows of instront (labt.sessionui: view, stop, answer, close)."""
-
-    def view(self) -> dict:
-        try:
-            st = instrument.connect().status()
-            rows = [["the Instron", "reachable" if st.get("reachable") else f"not reachable: {st.get('why')}"]]
-            if st.get("reachable"):
-                rows.append(["Bluehill", f"{st.get('state')}; " + (f"sample open, {st.get('tested')} tested"
-                                                                   if st.get("sample_open") else "no sample open")])
-                rows += [[c["name"], f"{c['value']:.4g} {c['unit']}" if isinstance(c.get("value"), (int, float))
-                          else f"- {c.get('unit') or ''}"] for c in st.get("channels", [])[:3]]
-        except Exception as ex:  # noqa: BLE001
-            rows = [["the Instron", f"not reachable: {ex}"]]
-        out = {"rows": rows, "warnings": [], "request": {}}
-        h = _holder()
-        f = api.STORE.find(h["request"]) if h and h.get("request") else None
-        if f:
-            st, q = R.state(f), goahead.pending(f)
-            out["request"] = {"request": h["request"], "question": (q or {}).get("text") or "",
-                              "line": f"{h['request']} ({h.get('user') or '?'}): {st.get('state')} "
-                                      f"{st.get('study') or ''}".strip(),
-                              "can_answer": bool(q), "can_stop": True}
-        return out
-
-    def stop(self, request: str) -> None:
-        api.cancel(request, by=WHERE)
-
-    def answer(self, request: str, yes: bool) -> None:
-        f = api.STORE.find(request)
-        q = goahead.pending(f) if f else None
-        if q:
-            goahead.answer(f, q["id"], "yes" if yes else "no", "window")
-
-    def close(self) -> None:
-        pass
+def host_bridge():
+    """Serve the bridge in this process when no other serves its folder; returns its Host (None: another serves)."""
+    from . import bridge
+    h = bridge.host()
+    if not h.start():
+        return None
+    HOSTED["host"] = h
+    return h
 
 
-def main() -> int:
+def end_hosted() -> None:
+    """Stop the hosted bridge, once a request holding the instrument has finished (or after labt's wait)."""
+    h = HOSTED.pop("host", None)
+    if h is not None:
+        h.end_when_free()
+
+
+class Panel(session.Panel):
+    """session.Panel, with where the bridge runs."""
+
+    def rows(self) -> list:
+        rows = super().rows()
+        if HOSTED.get("host"):
+            rows.append(["the bridge", "in this window"])
+        else:
+            from lab_translator import bridge as B
+            hb = B.Client("instront", config.bridge_dir()).heartbeat()
+            alive = hb.get("present") and hb.get("state") != "stopped" and (hb.get("age_s") or 1e9) < 15
+            rows.append(["the bridge", f"another (pid {hb.get('pid')}, {hb.get('kind')})" if alive else "not running"])
+        return rows
+
+
+def main(minimized: bool = False) -> int:
     from lab_translator import sessions, sessionui
     from .runner import LIFE
     if not FAC.active():
         print("instront session is for a facility PC: instront admin init first (an Administrator, once)")
         return 1
-    LIFE.watch_exit()
+    LIFE.watch_exit(on_exit=end_hosted)
+
+    def factory():
+        s = sessions.Session(FAC)          # refused (not allowed, another account's session): no bridge started
+        host_bridge()
+        return s
     with_instructions()
-    return sessionui.main(lambda: sessions.Session(FAC), Panel())
+    try:
+        return sessionui.main(factory, Panel(), close_extra=end_hosted, minimized=minimized)
+    finally:
+        end_hosted()

@@ -10,6 +10,10 @@ What is decided, what is next, and what was found at the instrument (with the da
   2026-12-11** (instront-setup 2026.12.11.3, TESTING.md S1-S3: install.log clean, the helper built); phase 1 next.
 - labt pin moved to 2026.12.10.21 for `lab_translator.bridge` (and the release's `client.yml@` with it).
 - 2026.12.11.3: the Windows installer (step 9; INSTALL.md); the setup builds the Bluehill helper at the PC.
+- 2026.12.12.2: labt 2026.12.12.1's template taken in (`copier update`, `software: Bluehill`): the bridge runs in the
+  session window (`instront session`; `bridge start` over SSH opens it), which shows Bluehill's state, the sample,
+  force and displacement, a dialog waiting, the request and STOP (Nicola, 2026-12-12). The installer is labt's, with
+  instront's own (the helper built at install, ended on update).
 
 ## 1. The control surface
 
@@ -85,7 +89,7 @@ instront (CLI, MCP server, runner; over SSH too)
 | P3 | Bluehill closed and reopened: the helper attaches to the new one | probe, close/reopen Bluehill, probe | |
 | P4 | the bridge started from SSH (Interactive scheduled task) reaches Bluehill | `instront bridge start` over SSH; `instront instrument` | |
 | P5 | the names of the units (`EnumUnits`, ~450) | `units` in the probe's output | 2026-12-11 20:42: **463** names, from `InvalidUnit`, `NoUnit`, `Percent`; e.g. `Millimeters`, `Newtons`, **`KiloNewtons`** (capital N: the simulator had `Kilonewtons`, fixed in 2026.12.11.4), `MegaPascals`, `MillimetersPerMinute`. Values stay in the unit Bluehill shows; a conversion, if ever, by these names |
-| P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | |
+| P6 | a reading's round trip through the bridge (sets `read`'s every_s minimum, 0.5 s now) | `instront bridge ping`; a 10 s read | 2026-12-12 01:44, 2026.12.12.1, the bridge in a console at the PC: **0.799 s** (one ping; the file protocol's polling is 0.05 + 0.1 s, so most of it is Windows' file handling, perhaps the antivirus on each command and answer file). Over 0.5 s: a `read` every 0.5 s is paced by the round trip (each reading's t_s says when it was taken). To measure again, several pings; then every_s's minimum follows |
 
 ### 1.5 Found at the PC, 2026-12-12 01:26 (Bluehill open, the frame off, its emergency stop on)
 
@@ -108,6 +112,11 @@ instront (CLI, MCP server, runner; over SSH too)
   (a dialog reported) still to do. Before a kind that moves the frame, instront must learn the frame's state some
   other way (a probe with the frame on: the state names; or the status log).
 - Bluehill's status bar: "Live machine" (not demo), no test type, sample and method closed.
+- **R4 through the bridge (2026-12-12 01:44, 2026.12.12.1, the bridge in a console)**: `instront bridge ping` ok
+  (0.799 s, P6); `instront instrument` through the bridge: `BluehillHome`, Displacement -19.187835693359375 mm, Force
+  -0.011605256 kN, the strains with Bluehill's own words ("Error in Console: StartTest. The units may be incorrect."),
+  the bridge alive (`busy` with that very `status`). Its heartbeat said only the last op (`hello`): from 2026.12.12.2
+  the watcher's state, sample, force and displacement.
 
 ## 2. The study kinds
 
@@ -151,7 +160,7 @@ come with the kinds that set or move; phase 5 (the facility) with the installer.
   and NSIS (without Tk: no facility session window, single mode unaffected). Built here (2026-12-11) only with a
   stand-in Python (python.org unreachable from that sandbox): the staging (every dependency has cp314 Windows
   wheels, 79 MB) and the NSIS script compiled; the setup itself is first tried by the workflow.
-- The session window could host the bridge (as dsxt's does) so a facility session needs one window only.
+- The session window hosts the bridge: done in 2026.12.12.2 (labt 2026.12.12.1).
 
 ## 5. For labt (Nicola, 2026-12-11)
 

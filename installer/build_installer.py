@@ -8,8 +8,8 @@ Runs on Windows, macOS or Linux with Python 3.14+ and pip (dsxt's build_installe
      --python-zip FILE) and turns on its site-packages ('import site' in its ._pth file);
   2. builds the instron-translator wheel and installs it, with its extra mcp and every dependency (labt, numpy),
      as Windows wheels into that Python's Lib/site-packages (pip --platform win_amd64: no compiler, nothing runs
-     at install time). The Bluehill helper is C# source in the package: the setup compiles it at the PC, against
-     the Bluehill.API.dll installed there (nothing of Instron's is shipped);
+     at install time). The Bluehill helper is C# source in the package: the setup compiles it at the PC against
+     the Bluehill.API.dll installed there (winsetup.instrument_checks), so nothing of Instron's is shipped;
   3. adds tkinter (labt's session window on a facility PC), which the embeddable Python lacks: Lib/tkinter,
      _tkinter.pyd, the Tcl/Tk DLLs and the tcl folder, copied from a full Windows Python of the same version
      (--tk-from FOLDER; by default the Python running this script when it is Windows' and the same X.Y, as on
@@ -18,8 +18,8 @@ Runs on Windows, macOS or Linux with Python 3.14+ and pip (dsxt's build_installe
   5. runs makensis (NSIS 3) on installer/instront.nsi.
 
 The Python version: --python, else the one running this script when it is Windows' (GitHub's runner: the
-workflow's setup-python), else DEFAULT_PYTHON. instront needs no vendor Python library (Bluehill's API is .NET,
-reached by the helper): any CPython with Windows wheels for every dependency.
+workflow's setup-python), else DEFAULT_PYTHON. Any CPython with Windows wheels for every dependency;
+No vendor Python library here (Bluehill's API is .NET, reached by the helper): any CPython with Windows wheels.
 
 NSIS: Windows `winget install NSIS.NSIS`; macOS `brew install makensis`; Debian/Ubuntu `apt install nsis`.
 The installer is not code-signed: Windows SmartScreen shows "Windows protected your PC" until it is (More info >
