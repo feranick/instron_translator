@@ -205,7 +205,7 @@ jobs:
 
   client:
     needs: tests
-    uses: feranick/lab_translator/.github/workflows/client.yml@2026.12.12.1
+    uses: feranick/lab_translator/.github/workflows/client.yml@2026.12.12.3
     permissions:
       contents: write
     with:

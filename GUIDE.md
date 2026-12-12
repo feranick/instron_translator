@@ -1,6 +1,6 @@
 # Building instront: the guide
 
-instront was generated from labt's translator template (labt 2026.12.12.1). It already runs, end to end, on a
+instront was generated from labt's translator template (labt 2026.12.12.3). It already runs, end to end, on a
 simulated instrument: the study format and its validation, a request in its own process, the instrument lock (one
 request at a time, whoever's), the go-ahead of a person before anything moves, STOP, the MCP server, the facility
 mode (policy, usage, sessions, the session window, the admin page) and its own labt-client release. What is left is

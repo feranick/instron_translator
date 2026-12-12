@@ -67,7 +67,8 @@ def run(folder) -> dict:
             raise Refused(f"the Instron is busy with request {busy.get('request')} ({busy.get('user')}, since "
                           f"{busy.get('since')}): wait, or cancel it")
         if not config.simulated() and not prof.get("reviewed"):
-            raise Refused("the profile was not reviewed by a person: instront profile show, then set reviewed")
+            raise Refused("the profile was not reviewed by a person: `instront profile show`, then "
+                          "`instront profile set reviewed true`")
         inst = instrument.connect()
         before = inst.status()
         if not before.get("reachable"):

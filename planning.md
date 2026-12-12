@@ -118,6 +118,18 @@ instront (CLI, MCP server, runner; over SSH too)
   the bridge alive (`busy` with that very `status`). Its heartbeat said only the last op (`hello`): from 2026.12.12.2
   the watcher's state, sample, force and displacement.
 
+- **The facility session window, 2026-12-12 01:55** (instront 2026.12.12.2, labt 2026.12.12.1, after `instront admin
+  init` as WIN\ferralis): the window opens, hosts the bridge ("the bridge: in this window"), shows the pairing line
+  (brkrspc-instron.mit.edu:8923) and its QR code; the bridge's folder moved to `C:\ProgramData\instront\live\bridge`.
+  "The Instron now": "not reachable: Bluehill is not running in this desktop session" (the watcher; Bluehill closed?).
+  **A stale red line at the start**: "the Instron cannot be reached (the instront bridge has never run with this
+  folder ...)": the session's reach check ran before the window hosted its bridge (labt's template,
+  `facility_session.main`: `sessions.Session(FAC)` before `host_bridge()`). For labt: host the window's bridge before
+  the reach check (after the session's own refusals), or check again once it serves. **01:57, Bluehill open: the
+  window shows Bluehill: BluehillHome, no sample, Force -0.01162 KiloNewtons, Displacement -19.19 Millimeters (as
+  Bluehill's display), the bridge in this window; the red line stays**: the start's check is never redone. Sent to
+  labt.
+
 ## 2. The study kinds
 
 **Now (2026.12.11.2), read only; no kind needs the go-ahead; both are facility users' default kinds:**
@@ -178,3 +190,29 @@ probes. Found also while porting dsxt's installer: dsxt-end.ps1 looks for a runn
 request folders keep in runner.json (instront's instront-end.ps1 reads runner.json): a template's end script would
 carry this right once for every translator.
 
+**Sent to labt, 2026-12-12 (after taking labt 2026.12.12.1's template in, and its first night at the PC):**
+
+1. The facility session window's stale "cannot be reached" line: the reach check runs before the window hosts its
+   bridge (`facility_session.main`) and is never redone (1.5).
+2. The template's `bridge.py` `status` verb calls `instrument.connect().status()`; for a translator whose real
+   `Instrument` goes through the bridge (`Link`), that is the bridge calling itself. instront's verbs talk to the
+   software's own link (the helper) instead; the template could say which object the verbs use in the bridge.
+3. A watcher for `info()`: instront's `bridge.Watch` asks the software's status every few seconds while the bridge is
+   idle (never on the heartbeat's thread), so the session window shows live state without calling the instrument.
+   Every translator needs it; `lab_translator.bridge` could take it (`Bridge(watch=fn, every_s=...)`).
+4. The bridge's round trip at the Instron PC: 0.8 s (`bridge ping`, Windows 10 LTSC 1809), for 0.15 s of polling.
+5. The runner's refusal "then set reviewed": give the command, `<tool> profile set reviewed true`.
+6. The session line's address cannot be set: at the Instron PC the FQDN labt puts in the line
+   (brkrspc-instron.mit.edu) does not route from users' computers, only the IP (10.53.7.131); `Session(network_host=)`
+   exists but nothing sets it (no policy field, no admin page entry, the template's `Session(FAC)`). Suggested: an
+   address in the facility's policy, set on the admin page, used by both windows and "For users"; the certificate
+   listing that IP among its names.
+   Seen 2026-12-12 02:06 from Nicola's Mac: `nc -vz 10.53.7.131 8923` connects (the session serves, the firewall
+   rule lets it through); the name times out on 22 and 8923 alike.
+
+**labt's answer, 2026-12-12 (labt 2026.12.12.2):** 1 and 5 fixed (the reach checked again at once after the window's
+bridge starts, and every 10 s while it fails; the refusal gives the command); taken in by instront 2026.12.12.3.
+**labt's answer to 6, 2026-12-12 (labt 2026.12.12.3):** the address is set on the admin page ("For users"), kept in
+the facility's policy, used in every session window's line, listed in the certificate (remade when saved: the
+fingerprint the page shows is the one the lines carry). Taken in by instront 2026.12.12.3. At the Instron PC: the
+admin page, as an administrator, "For users": 10.53.7.131.

@@ -45,4 +45,4 @@ pytest -q tests                     # on the simulated instrument
 instront for the instrument), `planning.md` (what was found and decided), `TESTING.md`
 (the tests at the instrument), `CHANGELOG.md`. The vendor's documents and the kit's probes: `other/`.
 
-Generated from labt's translator template (labt 2026.12.12.1); `copier update` brings its later changes.
+Generated from labt's translator template (labt 2026.12.12.3); `copier update` brings its later changes.
