@@ -17,6 +17,7 @@
   instront bridge [--sim]                     the bridge alone, in this console (tests, diagnosis)
   instront helper build [--force]             compile the Bluehill helper (at the PC; .NET Framework's csc.exe)
   instront helper probe [--table N] [--sim]   every read op once, straight through the helper, in this session
+                                              (the session window closed: Bluehill takes one API client)
   instront connect [--user U] [--host H]      the Claude app's entry for another computer (instront-mcp over SSH)
   instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
   instront admin init [--from DIR]            make the facility folder (an Administrator, once)
@@ -117,7 +118,8 @@ def cmd_helper(a):
     from . import bluehill
     if a.action == "build":
         return _out(bluehill.build(force=a.force))
-    return _out(bluehill.probe(table=a.table, sim=a.sim), ok=True)
+    out = bluehill.probe(table=a.table, sim=a.sim)
+    return _out(out, ok="bridge" not in out)
 
 
 def cmd_connect(a):

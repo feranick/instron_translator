@@ -74,6 +74,23 @@ def served(tmp_path):
     b.stop_and_wait()
 
 
+def test_the_probe_leaves_bluehill_to_a_running_bridge(fake, monkeypatch):
+    """Bluehill takes one API client at a time (planning.md P3): while the bridge is alive the probe connects not."""
+    monkeypatch.setattr(bluehill, "bridge_attached", lambda folder=None: {"alive": True, "pid": 4284, "state": "idle"})
+    monkeypatch.setattr(bluehill, "HelperProcess", lambda *a, **k: fake)
+    out = bluehill.probe(table=1)
+    assert out["hello"]["op"] == "hello" and out["units"]["op"] == "units"              # no connection needed
+    for name in ("status", "read", "results"):
+        assert out[name]["code"] == "BridgeAttached" and "session window" in out[name]["error"]
+    assert out["bridge"]["pid"] == 4284
+    monkeypatch.setattr(bluehill, "bridge_attached", lambda folder=None: None)
+    assert bluehill.probe()["read"]["op"] == "read"                                    # no bridge: it reads
+
+
+def test_no_bridge_holds_nothing(tmp_path):
+    assert bluehill.bridge_attached(tmp_path / "never") is None
+
+
 def test_through_the_bridge(served):
     st = served.status()
     assert st["reachable"] and st["bridge"]["alive"] and st["state"] == "ReadyToStartTest"
@@ -121,7 +138,7 @@ def test_the_helper_compiles_and_answers(tmp_path):
     h = HelperProcess(run)
     try:
         hello = h.call("hello", timeout_s=30)
-        assert hello["helper"] == "1" and hello["bluehill_pids"] == [] and not hello["connected"]
+        assert hello["helper"] == "2" and hello["bluehill_pids"] == [] and not hello["connected"]
         assert "Newtons" in h.call("units")
         with pytest.raises(BluehillError) as e:
             h.call("status")

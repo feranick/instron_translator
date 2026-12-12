@@ -31,7 +31,7 @@ namespace Instront
 {
     public static class Program
     {
-        public const string Version = "1";           // the helper's protocol; instront rebuilds it when this file changes
+        public const string Version = "2";           // the helper's protocol; instront rebuilds it when this file changes
         internal static string ApiDir;
 
         public static int Main(string[] argv)
@@ -329,7 +329,20 @@ namespace Instront
             }
             _events = new Events();
             _helper = new APIConnectionHelper();
-            var api = _helper.EstablishConnection(_events, timeoutS).GetAwaiter().GetResult();
+            IBluehillAPIService api;
+            try
+            {
+                api = _helper.EstablishConnection(_events, timeoutS).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                if (!(ex.GetBaseException() is TimeoutException))
+                    throw;
+                Drop();     // Bluehill takes one API client at a time (planning.md P3, 2026-12-12)
+                throw new ApiError("APIConnectTimeout", "Bluehill did not accept a connection within " + timeoutS +
+                                   " s: it may still be starting, or another API client holds its one connection " +
+                                   "(the instront bridge, in the session window, or another program)");
+            }
             if (api == null)
             {
                 Drop();

@@ -381,21 +381,44 @@ class BridgeLink:
 
 
 # ==================================================================== the probe (at the PC, no bridge)
+BRIDGE_HOLDS = ("the instront bridge is running (the session window) and holds Bluehill's one API connection "
+                "(Bluehill takes one client at a time): use `instront instrument`, or close the session window first "
+                "and probe then")
+
+
+def bridge_attached(folder: Path | None = None) -> dict | None:
+    """The bridge's heartbeat when a bridge is alive (and so holds Bluehill's one API connection), else None."""
+    try:
+        hb = BridgeLink(folder).heartbeat()
+    except Exception:  # noqa: BLE001 (no bridge folder yet, or unreadable: nothing holds it)
+        return None
+    return hb if hb.get("alive") else None
+
+
 def probe(table: int = 0, sim: bool = False) -> dict:
     """`instront helper probe`: every read op once, straight through the helper, in this session (step 6's probe;
-    what each returned goes into planning.md)."""
+    what each returned goes into planning.md). While a bridge is alive, only what needs no connection to Bluehill:
+    Bluehill takes one API client at a time and the bridge's helper holds it (planning.md P3)."""
+    hb = None if sim else bridge_attached()
     link = SimBluehill() if sim else HelperProcess()
     out: dict = {"when": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "python": sys.version.split()[0]}
+    if hb:
+        out["bridge"] = {k: hb.get(k) for k in ("version", "pid", "state", "age_s")}
     try:
         for name, op, args in (("hello", "hello", {}), ("status", "status", {"all_measurements": True}),
                                ("units", "units", {}), ("read", "read", {})):
+            if hb and op in ("status", "read"):
+                out[name] = {"error": BRIDGE_HOLDS, "code": "BridgeAttached"}
+                continue
             try:
                 out[name] = link.call(op, args, timeout_s=45)
             except BluehillError as ex:
                 out[name] = {"error": str(ex), "code": ex.code}
         if isinstance(out.get("units"), list):
             out["units"] = {"count": len(out["units"]), "names": out["units"]}
-        if table:
+        if table and hb:
+            out["results"] = {"error": BRIDGE_HOLDS, "code": "BridgeAttached"}
+        elif table:
             try:
                 out["results"] = link.call("results", {"table": table, "which": "ResultsAndStatistics"},
                                            timeout_s=90)
