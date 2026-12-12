@@ -10,6 +10,7 @@ later). Every error says the fix.
 """
 from __future__ import annotations
 
+import math
 import re
 
 KINDS = ("read", "results")
@@ -66,7 +67,7 @@ def describe(kind: str | None = None, allowed_kinds=None) -> dict:
 
 
 def _num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def estimate_s(study: dict) -> float:

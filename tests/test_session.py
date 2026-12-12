@@ -20,7 +20,10 @@ def test_the_session_hosts_the_bridge_one_at_a_time():
     assert c.heartbeat()["kind"] == "session" and bridge.Link().call("ping", timeout_s=5)["mode"] == "sim"
     second = bridge.host()
     assert not second.start() and "a session" in second.error
-    assert h.end_when_free() and not h.serving()
+    closed = []
+    orig_close = h.bridge.link.close
+    h.bridge.link.close = lambda: (closed.append(True), orig_close())[1]
+    assert h.end_when_free() and not h.serving() and closed == [True]
 
 
 def test_the_panel_shows_the_request_and_its_stop():

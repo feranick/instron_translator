@@ -59,7 +59,7 @@ def run(folder) -> dict:
     done = threading.Event()
     threading.Thread(target=_heartbeat, args=(f, done), daemon=True).start()
     lock = InstrumentLock(config.lock_path())
-    t0, acquisition, state, error, before, inst, go = time.time(), 0.0, "failed", None, {}, None, None
+    t0, acquisition, state, error, before, inst, go = time.monotonic(), 0.0, "failed", None, {}, None, None
     try:
         R.set_state(f, state="running", stage="taking the instrument", studies=len(order))
         busy = lock.take(req["id"], {"tool": "instront"})
@@ -96,19 +96,20 @@ def run(folder) -> dict:
                     break
                 continue
             R.set_state(f, stage="running", study=name, study_index=i + 1)
-            t = time.time()
+            t = time.monotonic()
             try:
                 res = KIND_RUNNERS[s["kind"]](inst, s, stopped)
-                R.write_result(f, name, {"complete": True, "seconds": round(time.time() - t, 2), **res})
+                R.write_result(f, name, {"complete": True, "seconds": round(time.monotonic() - t, 2), **res})
             except instrument.NotPossible as ex:
                 R.write_result(f, name, {"complete": False, "not_possible": str(ex),
-                                         "seconds": round(time.time() - t, 2)})
+                                         "seconds": round(time.monotonic() - t, 2)})
             except instrument.Stopped as ex:
-                R.write_result(f, name, {"complete": False, "stopped": str(ex), "seconds": round(time.time() - t, 2)})
+                R.write_result(f, name, {"complete": False, "stopped": str(ex),
+                                         "seconds": round(time.monotonic() - t, 2)})
                 state = "stopped"
                 break
             finally:
-                acquisition += time.time() - t
+                acquisition += time.monotonic() - t
         if state == "stopped":                  # every study STOP kept from running says so (none left without a result)
             for name in order:
                 if not R.result(f, name):
@@ -128,7 +129,7 @@ def run(folder) -> dict:
         lock.release(req["id"])
         stop = R.cancelled(f)
         R.set_state(f, state=state, stage=None, error=error, restored=restored,
-                    stopped_from=(stop or {}).get("by"), seconds=round(time.time() - t0, 1))
+                    stopped_from=(stop or {}).get("by"), seconds=round(time.monotonic() - t0, 1))
         done.set()
         try:
             from .facility import FAC

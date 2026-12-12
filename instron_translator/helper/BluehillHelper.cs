@@ -244,31 +244,34 @@ namespace Instront
             return a.TryGetValue(k, out v) && v is bool ? (bool)v : dflt;
         }
 
-        static List<Process> BluehillHere()
+        // One scan of Bluehill processes in this and other Windows sessions, disposing every native Process handle.
+        static void ScanBluehill(out List<object> herePids, out List<object> elsewhere)
         {
             int mine = Process.GetCurrentProcess().SessionId;
-            var found = new List<Process>();
-            foreach (var p in Process.GetProcessesByName("Bluehill"))
-                if (p.SessionId == mine)
-                    found.Add(p);
-            return found;
-        }
-
-        // Bluehill in other Windows sessions (another log-in, a second Remote Desktop session): the API cannot reach
-        // it from here, but saying where it is tells the person what to do (2026-12-11: the first probe at the PC).
-        static List<object> BluehillElsewhere()
-        {
-            int mine = Process.GetCurrentProcess().SessionId;
-            var found = new List<object>();
-            foreach (var p in Process.GetProcessesByName("Bluehill"))
-                if (p.SessionId != mine)
+            herePids = new List<object>();
+            elsewhere = new List<object>();
+            Process[] procs = Process.GetProcessesByName("Bluehill");
+            try
+            {
+                foreach (var p in procs)
                 {
-                    var d = new Dictionary<string, object>();
-                    d["pid"] = p.Id;
-                    d["session"] = p.SessionId;
-                    found.Add(d);
+                    int sid = p.SessionId;
+                    if (sid == mine)
+                        herePids.Add(p.Id);
+                    else
+                    {
+                        var d = new Dictionary<string, object>();
+                        d["pid"] = p.Id;
+                        d["session"] = sid;
+                        elsewhere.Add(d);
+                    }
                 }
-            return found;
+            }
+            finally
+            {
+                foreach (var p in procs)
+                    p.Dispose();
+            }
         }
 
         Dictionary<string, object> Hello()
@@ -285,11 +288,11 @@ namespace Instront
                 d["api_assembly"] = null;
                 d["api_assembly_error"] = ex.GetBaseException().Message;
             }
-            var pids = new List<object>();
-            foreach (var p in BluehillHere())
-                pids.Add(p.Id);
+            List<object> pids;
+            List<object> elsewhere;
+            ScanBluehill(out pids, out elsewhere);
             d["bluehill_pids"] = pids;
-            d["bluehill_elsewhere"] = BluehillElsewhere();
+            d["bluehill_elsewhere"] = elsewhere;
             d["session"] = Process.GetCurrentProcess().SessionId;
             d["x86"] = IntPtr.Size == 4;
             d["connected"] = _api != null;
@@ -313,10 +316,13 @@ namespace Instront
                 Drop();                             // Bluehill closed since: attach to the new one
             if (_api != null)
                 return _api;
-            if (BluehillHere().Count == 0)
+            List<object> herePids;
+            List<object> otherProcs;
+            ScanBluehill(out herePids, out otherProcs);
+            if (herePids.Count == 0)
             {
                 var elsewhere = new List<string>();
-                foreach (Dictionary<string, object> e in BluehillElsewhere())
+                foreach (Dictionary<string, object> e in otherProcs)
                     elsewhere.Add(e["session"].ToString());
                 if (elsewhere.Count > 0)
                     throw new ApiError("BluehillInOtherSession", "Bluehill runs in another Windows session (" +

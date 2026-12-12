@@ -132,10 +132,10 @@ def study_status(request: str, wait_s: float = 0) -> dict:
     f = STORE.find(request)
     if not f:
         return {"ok": False, "errors": [f"request {request!r} not found (jobs lists them)"]}
-    end = time.time() + min(float(wait_s or 0), 50)
+    end = time.monotonic() + min(float(wait_s or 0), 50)
     while True:
         st, q = R.state(f), goahead.pending(f)
-        if st.get("state") in R.FINISHED or q or time.time() >= end:
+        if st.get("state") in R.FINISHED or q or time.monotonic() >= end:
             break
         time.sleep(0.2)
     rq = R.request(f)

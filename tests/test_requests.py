@@ -151,3 +151,9 @@ def test_the_command_line(capsys):
     capsys.readouterr()
     assert cli.main(["status"]) == 0 and '"instront"' in capsys.readouterr().out
     assert cli.main(["instrument"]) == 0 and '"ReadyToStartTest"' in capsys.readouterr().out
+
+
+def test_non_finite_numbers_are_rejected():
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        assert not api.validate_request({"r": {"kind": "read", "seconds": bad}})["ok"]
+        assert not api.validate_request({"r": {"kind": "read", "every_s": bad}})["ok"]

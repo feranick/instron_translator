@@ -117,10 +117,25 @@ def make(sim: bool | None = None, kind: str = "console"):
 
 
 def host():
-    """The bridge as the session window hosts it (labt's bridge.Host): ending waits for a running request."""
+    """The bridge as the session window hosts it (labt's bridge.Host): ending waits for a running request and closes
+    the Bluehill helper so Bluehill's one API slot is freed cleanly."""
     from lab_translator import bridge
     from lab_translator.lock import InstrumentLock
-    return bridge.Host(make(kind="session"), holding=lambda: InstrumentLock(config.lock_path()).holder())
+
+    class _Host(bridge.Host):
+        def stop(self, timeout: float = 5.0) -> bool:
+            try:
+                return super().stop(timeout)
+            finally:
+                self.bridge.link.close()
+
+        def end_when_free(self, timeout: float = bridge.END_WAIT_S) -> bool:
+            try:
+                return super().end_when_free(timeout)
+            finally:
+                self.bridge.link.close()
+
+    return _Host(make(kind="session"), holding=lambda: InstrumentLock(config.lock_path()).holder())
 
 
 def serve(sim: bool | None = None, out=print) -> int:

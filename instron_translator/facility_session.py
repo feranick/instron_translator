@@ -44,9 +44,10 @@ class Panel(session.Panel):
             rows.append(["the bridge", "in this window"])
         else:
             from lab_translator import bridge as B
-            hb = B.Client("instront", config.bridge_dir()).heartbeat()
-            alive = hb.get("present") and hb.get("state") != "stopped" and (hb.get("age_s") or 1e9) < 15
-            rows.append(["the bridge", f"another (pid {hb.get('pid')}, {hb.get('kind')})" if alive else "not running"])
+            c = B.Client("instront", config.bridge_dir())
+            hb = c.heartbeat()
+            rows.append(["the bridge", f"another (pid {hb.get('pid')}, {hb.get('kind')})" if c.alive(hb)[0]
+                         else "not running"])
         return rows
 
 

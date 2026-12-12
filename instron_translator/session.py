@@ -87,7 +87,7 @@ def main(minimized: bool = False, close_after: float | None = None) -> int:
     from lab_translator import sessionui
     from . import bridge
     from .runner import LIFE
-    if config.facility_active():                # a facility PC: labt's window (pairing), hosting the same bridge
+    if config.facility_active() and not close_after:  # a facility PC: labt's window (pairing), hosting the same bridge
         from . import facility_session
         return facility_session.main(minimized=minimized)
     return sessionui.single_main(bridge.host(), Panel(), "instront", "the Instron", __version__, lifecycle=LIFE,
