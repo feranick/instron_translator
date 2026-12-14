@@ -307,3 +307,20 @@ instront 2026.12.12.11 takes both as they come: every template test file is labt
   Bluehill API version `4.43.31535.0`. Force was `-0.006258539199829102 KiloNewtons` and
   displacement was `-19.18784523010254 Millimeters`. This status call has no study request ID.
   A side-by-side display comparison and a timed study remain to be checked on this release.
+
+### 6.1 Idle SSH validation, 2026-12-14
+
+The installed version was `2026.12.12.11` with Bluehill API `4.43.31535.0`. The live MCP status
+reported `BluehillHome`, no sample and no active request. The bridge ping took 0.121 s. The profile
+reported reviewed with a 10-minute study limit. Validation accepted a 1 s interval and refused 0.5 s.
+
+| Case | Request | Observed result |
+|---|---|---|
+| R5 / C3, timed idle read | `20261214_113650_492_bd6a` | 11 paired force and displacement readings over 10.17 s, with 0.939–1.103 s between readings. Mean force was −0.00619443 `KiloNewtons` and displacement was constant at −19.18784523 `Millimeters`. Synchronized comparison against the Bluehill display remains open. |
+| C5, no open sample | `20261214_113650_492_bd6a` | The results study returned `not_possible` because Bluehill had no sample open. The request finished. |
+| Cancel before study start | `20261214_113702_698_57f5` | The request stopped and recorded the study as skipped before it started. The next status call showed the instrument was free. |
+| R6, cancel during a read and concurrent request | `20261214_114010_445_5ee3` | A second SSH MCP client got a busy refusal naming the active request. MCP cancellation reported `stopped` in 0.227 s from the cancel call, with `STOP while reading` and no changes to restore. |
+| Request after cancellation | `20261214_114012_897_e14b` | A single Force reading completed successfully after the lock released. |
+
+The session-window STOP button, saved-sample results, display comparison, and live dialog behavior
+remain open. Strain channels returned zero at home, which does not establish extensometer operation.

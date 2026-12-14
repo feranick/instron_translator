@@ -2,6 +2,11 @@
 
 ## Validation records
 
+- **2026-12-14, idle SSH validation on 2026.12.12.11.** The timed read returned 11 paired readings in
+  10.17 s and the results study correctly reported no open sample (`20261214_113650_492_bd6a`).
+  A second client was refused while a read was active and the active read stopped on MCP cancel
+  (`20261214_114010_445_5ee3`). See [planning.md §6.1](planning.md#61-idle-ssh-validation-2026-12-14).
+
 - **2026-12-14, installed version 2026.12.12.11.** Verified bridge startup over SSH in the existing
   desktop login after creating its missing working directory. Codex's `instrument` call reached
   live Bluehill and returned force and displacement. See [planning.md §6](planning.md#6-codex-over-ssh-2026-12-14).
