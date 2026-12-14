@@ -3,7 +3,8 @@
 ## Validation records
 
 - **2026-12-14, R8 on 2026.12.12.11.** Bluehill's open save prompt appeared as a
-  `SaveSample` event. MCP returned no live dialog warning while the prompt was visible.
+  `SaveSample` event, and the session window showed `Bluehill asks`. MCP
+  returned no live dialog warning while the prompt was visible.
   The R8 warning criterion remains unmet. See [planning.md §6.5](planning.md#65-save-prompt-visibility-r8-2026-12-14).
 
 - **2026-12-14, fresh console login on 2026.12.12.11.** Starting the bridge from SSH opened

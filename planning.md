@@ -381,3 +381,6 @@ attached. Both SSH status and MCP `instrument` returned a `SaveSample` dialog ev
 13:18:49 Eastern, while the bridge's live `dialogs` list and MCP `warnings` were empty.
 Bluehill still reported an open sample. The prompt remained visible for the operator to answer.
 A status call has no study request ID.
+
+The operator's photo confirmed that the session window displayed a `Bluehill asks` row
+while the save prompt was visible in Bluehill. The prompt dismissal and whether the session-window row clears have yet to be verified.
