@@ -416,7 +416,7 @@ would refuse every read until then; a read sends nothing into Bluehill.
 while it is open: `instront instrument`'s `warnings` and the window's row; after it is answered: both gone within 5 s.
 If Cancel leaves it "open", record the events after it (`instrument`'s `events`) to find what does mark its end.
 
-**For labt, 2026-12-14** (to send with 2026.12.14.1):
+**For labt, 2026-12-14** (sent; both fixed in labt 2026.12.14.1, taken in by instront 2026.12.14.2):
 1. **The bridge's task needs its working directory (bug, every translator).** 6's first bullet: at the Instron PC
    the scheduled task failed with `0x8007010B` (ERROR_DIRECTORY, "the directory name is invalid") until the account's
    `instront` folder was created by hand. The template's `cli.py` passes `workdir=str(config.home())` to

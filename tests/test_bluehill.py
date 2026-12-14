@@ -172,7 +172,7 @@ class C { static void Main() {
   Console.WriteLine(e.OpenDialog() == null ? "none" : "open");
 } }""")
     out = tmp_path / "check.exe"
-    cmd = [cc, "/nologo", f"/out:{out}", f"/r:{dll}", f"/r:{exe}", *refs, str(check)]
+    cmd = [cc, "/nologo", "/platform:x86", f"/out:{out}", f"/r:{dll}", f"/r:{exe}", *refs, str(check)]  # as the helper
     if kind == "mcs":
         cmd = ["mcs", *lang, *[c for c in cmd[1:] if c != "/nologo"]]
     p = subprocess.run(cmd, capture_output=True, text=True)
