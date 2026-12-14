@@ -2,6 +2,11 @@
 
 ## Validation records
 
+- **2026-12-14, operator-assisted idle validation.** On 2026.12.12.11, install and profile
+  checks passed, live force and displacement matched the Bluehill display
+  (`20261214_125258_590_85f9`), and the session-window STOP recorded a terminal state after
+  0.087 s (`20261214_125318_984_a50f`). See [planning.md §6.2](planning.md#62-operator-assisted-idle-validation-2026-12-14).
+
 - **2026-12-14, idle SSH validation on 2026.12.12.11.** The timed read returned 11 paired readings in
   10.17 s and the results study correctly reported no open sample (`20261214_113650_492_bd6a`).
   A second client was refused while a read was active and the active read stopped on MCP cancel

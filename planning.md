@@ -324,3 +324,23 @@ reported reviewed with a 10-minute study limit. Validation accepted a 1 s interv
 
 The session-window STOP button, saved-sample results, display comparison, and live dialog behavior
 remain open. Strain channels returned zero at home, which does not establish extensometer operation.
+
+### 6.2 Operator-assisted idle validation, 2026-12-14
+
+- **S1–S4 passed on 2026.12.12.11.** The current install log records the MCP import and helper
+  build. The installed Python's `winsetup check` found Bluehill's API and the .NET Framework
+  compiler. `instront helper build` verified the existing helper (`ok: true`, `built: false`).
+  The profile was reviewed with a 10-minute limit, and live requests completed.
+- **R1/R5 display comparison and C2/C3 tool path.** At Bluehill Home with the frame idle,
+  the operator read −0.0058 kN and −19.1878 mm on the display. MCP request
+  `20261214_125258_590_85f9` returned 11 pairs over 10.17 s, with mean force −0.00582074 kN
+  and constant displacement −19.18784523 mm. These match at the reported display precision.
+  The powered video extensometer had no target and both strain values were zero. Strain
+  accuracy with a target and unavailable-channel behavior remain open.
+- **R6 session-window STOP passed.** Request `20261214_125318_984_a50f` returned
+  `STOP while reading` and identified the PC session window as the source. The runner
+  recorded `stopped` 0.087 s after the cancellation timestamp and released the request slot.
+- **R3, Bluehill shutdown.** Bridge PID 9824 stayed alive with a fresh heartbeat and reported
+  `BluehillNotRunning` after Bluehill exited.
+  A probe during startup returned `APIConnectTimeout`. The next probe returned reachable at
+  `BluehillHome` through the same bridge without a restart.
