@@ -383,4 +383,8 @@ Bluehill still reported an open sample. The prompt remained visible for the oper
 A status call has no study request ID.
 
 The operator's photo confirmed that the session window displayed a `Bluehill asks` row
-while the save prompt was visible in Bluehill. The prompt dismissal and whether the session-window row clears have yet to be verified.
+while the save prompt was visible in Bluehill. After the operator discarded the note change, Bluehill returned to Home with no sample open.
+The operator confirmed that the session-window row remained visible. The bridge summary
+still exposed the earlier `SaveSample` event as `dialog`, even though its current `dialogs`
+list was empty and its state was `BluehillHome`. The event log recorded `SampleClosed`
+and `BluehillHome` after `SaveSample`.
