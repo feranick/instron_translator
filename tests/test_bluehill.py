@@ -146,7 +146,7 @@ def test_the_helper_compiles_and_answers(tmp_path):
     h = HelperProcess(run)
     try:
         hello = h.call("hello", timeout_s=30)
-        assert hello["helper"] == "2" and hello["bluehill_pids"] == [] and not hello["connected"]
+        assert hello["helper"] == "3" and hello["bluehill_pids"] == [] and not hello["connected"]
         assert "Newtons" in h.call("units")
         with pytest.raises(BluehillError) as e:
             h.call("status")
@@ -156,3 +156,27 @@ def test_the_helper_compiles_and_answers(tmp_path):
         assert e.value.code == "UnknownOp"
     finally:
         h.close()
+    # The helper's open dialog (R8, planning.md 6.5): from Bluehill's dialog callback to its next state change.
+    check = tmp_path / "DialogCheck.cs"
+    check.write_text("""using System; using Instron.Bluehill.API.BluehillAPI.Enums; using Instront;
+class C { static void Main() {
+  var e = new Events();
+  Console.WriteLine(e.OpenDialog() == null ? "none" : "open");
+  var r = e.OnBluehillDialog(EnumMessageID.SaveSample, "Save changes to the sample?", EnumMessageDiagResult.Yes);
+  var d = e.OpenDialog();
+  Console.WriteLine(r + "|" + d["id"] + "|" + d["text"]);
+  e.OnStateChanged(EnumBluehillState.SampleClosed);
+  Console.WriteLine(e.OpenDialog() == null ? "none" : "open");
+  e.OnBluehillDialog(EnumMessageID.SaveSample, "again", EnumMessageDiagResult.Yes);
+  e.OnBluehillClosing();
+  Console.WriteLine(e.OpenDialog() == null ? "none" : "open");
+} }""")
+    out = tmp_path / "check.exe"
+    cmd = [cc, "/nologo", f"/out:{out}", f"/r:{dll}", f"/r:{exe}", *refs, str(check)]
+    if kind == "mcs":
+        cmd = ["mcs", *lang, *[c for c in cmd[1:] if c != "/nologo"]]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = subprocess.run([str(out)] if kind == "csc" else ["mono", str(out)], capture_output=True, text=True, cwd=tmp_path)
+    assert p.stdout.split() == ["none", "None|SaveSample|SaveSample:", "Save", "changes", "to", "the", "sample?",
+                                "none", "none"], p.stdout + p.stderr

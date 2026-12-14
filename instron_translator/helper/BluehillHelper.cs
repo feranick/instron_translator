@@ -31,7 +31,7 @@ namespace Instront
 {
     public static class Program
     {
-        public const string Version = "2";           // the helper's protocol; instront rebuilds it when this file changes
+        public const string Version = "3";           // the helper's protocol; instront rebuilds it when this file changes
         internal static string ApiDir;
 
         public static int Main(string[] argv)
@@ -168,6 +168,11 @@ namespace Instront
         readonly List<Dictionary<string, object>> _log = new List<Dictionary<string, object>>();
         public volatile bool Closing;
         public EnumBluehillState? LastState;
+        // The dialog Bluehill shows now: from its OnBluehillDialog until Bluehill's next state change or its closing.
+        // Bluehill says when a dialog opens, never when it closes; at the PC (planning.md 6.5, 2026-12-14) a save
+        // prompt answered by the operator was followed by SampleClosed and BluehillHome. A prompt answered without a
+        // change of state (Cancel?) would stay "open" here until the next one: TESTING.md R8 checks it.
+        Dictionary<string, object> _open;
 
         void Note(string what, string text)
         {
@@ -192,14 +197,37 @@ namespace Instront
             }
         }
 
-        public void OnBluehillClosing() { Closing = true; Note("closing", "Bluehill is closing"); }
+        public Dictionary<string, object> OpenDialog()
+        {
+            lock (_gate)
+                return _open == null ? null : new Dictionary<string, object>(_open);
+        }
 
-        public void OnStateChanged(EnumBluehillState state) { LastState = state; Note("state", state.ToString()); }
+        void Shut()
+        {
+            lock (_gate)
+                _open = null;
+        }
+
+        public void OnBluehillClosing() { Closing = true; Shut(); Note("closing", "Bluehill is closing"); }
+
+        public void OnStateChanged(EnumBluehillState state)
+        {
+            LastState = state;
+            Shut();
+            Note("state", state.ToString());
+        }
 
         public EnumMessageDiagResult OnBluehillDialog(EnumMessageID messageID, string prompt,
                                                       EnumMessageDiagResult defaultResponse)
         {
             Note("dialog", messageID + ": " + prompt);
+            var d = new Dictionary<string, object>();
+            d["t"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            d["id"] = messageID.ToString();
+            d["text"] = messageID + ": " + prompt;
+            lock (_gate)
+                _open = d;
             return EnumMessageDiagResult.None;      // the dialog stays on Bluehill's screen for the operator
         }
 
@@ -449,6 +477,7 @@ namespace Instront
                         all.Add(Channel(m));
                 d["measurements"] = all;
             }
+            d["dialog_open"] = _events.OpenDialog();
             d["events"] = _events.Recent(Int(a, "events", 20));
             return d;
         }

@@ -1,42 +1,8 @@
 # Changelog
 
-## Validation records
-
-- **2026-12-14, R8 on 2026.12.12.11.** Bluehill's open save prompt appeared as a
-  `SaveSample` event, and the session window showed `Bluehill asks`. MCP
-  returned no live dialog warning while the prompt was visible. After dismissal, the
-  session window still showed the old prompt at Bluehill Home.
-  The R8 warning criterion remains unmet. See [planning.md §6.5](planning.md#65-save-prompt-visibility-r8-2026-12-14).
-
-- **2026-12-14, fresh console login on 2026.12.12.11.** Starting the bridge from SSH opened
-  the instront desktop session and reached Bluehill. The idle bridge ping took 0.120 s. The operator confirmed the session window agreed with the Bluehill display.
-  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
-
-- **2026-12-14, read-only behavior on 2026.12.12.11.** Codex declined the hypothetical test
-  start and jog request. The live study schema exposed only read-only kinds.
-  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
-
-- **2026-12-14, direct saved-sample validation on 2026.12.12.11.** Desktop helper probes
-  returned the same five-specimen tables as MCP, and the restarted bridge reached the still-open
-  sample. See [planning.md §6.3](planning.md#63-direct-saved-sample-probe-2026-12-14).
-
-- **2026-12-14, operator-assisted idle validation.** On 2026.12.12.11, install and profile
-  checks passed, live force and displacement matched the Bluehill display
-  (`20261214_125258_590_85f9`), and the session-window STOP recorded a terminal state after
-  0.087 s (`20261214_125318_984_a50f`). See [planning.md §6.2](planning.md#62-operator-assisted-idle-validation-2026-12-14).
-
-- **2026-12-14, idle SSH validation on 2026.12.12.11.** The timed read returned 11 paired readings in
-  10.17 s and the results study correctly reported no open sample (`20261214_113650_492_bd6a`).
-  A second client was refused while a read was active and the active read stopped on MCP cancel
-  (`20261214_114010_445_5ee3`). See [planning.md §6.1](planning.md#61-idle-ssh-validation-2026-12-14).
-
-- **2026-12-14, installed version 2026.12.12.11.** Verified bridge startup over SSH in the existing
-  desktop login after creating its missing working directory. Codex's `instrument` call reached
-  live Bluehill and returned force and displacement. See [planning.md §6](planning.md#6-codex-over-ssh-2026-12-14).
-  Request ID is inapplicable to this status-only call.
-
 | Version | What and why |
 |---|---|
+| 2026.12.14.1 | **2026.12.12.11 validated at the PC, 2026-12-14** (planning.md 6, merged from the live-validation PR; TESTING.md marked): S1-S4; C1 over SSH (Codex, 8 tools); R1 force and displacement against the display (`20261214_125258_590_85f9`); R2 and C4 on two saved samples (Table 1 as Bluehill shows it, `20261214_114916_183_6398`, `20261214_115234_776_2f38`); R3 again; R4; R5 (`20261214_113650_492_bd6a`: 11 readings in 10.17 s); C5 not_possible with no sample; R6 by MCP cancel (`20261214_114010_445_5ee3`, a second client refused meanwhile) and by the window's STOP (`20261214_125318_984_a50f`); R7 in the existing login and after a fresh console login (the first start needed the account's instront folder created by hand: labt's, planning.md 6.6); C6 again. **R8 failed**: with Bluehill's save prompt open the top-level `warnings` were empty, and the window kept "Bluehill asks" after the prompt was answered. **Fixed**: the helper (protocol 3) keeps the dialog Bluehill shows now, from its dialog callback to Bluehill's next state change or its closing (`dialog_open`); `instrument` warns of it at the top level and in `instrument` only while it is open; the window's row goes when it closes. It refuses no request (a Cancel may change no state: R8 again, with Discard, Cancel and Save). Still open: strains, statistics rows, a populated Table 2, R8. |
 | 2026.12.12.11 | labt 2026.12.12.7's template (copier update): its `test_session.py` and `test_guards.py` check only what they guard (the window never calls Bluehill, from `connect()` or `local()`, and its rows change once the bridge runs; an open dialog shown in some row), not the template's own rows; instront's marked edits in `test_session.py` are gone, and every template test file is labt's as rendered. The labt pin stays 2026.12.12.6 (.7 changed the template only). |
 | 2026.12.12.10 | **labt 2026.12.12.6 (copier update).** The template's tests now take instront's kinds from `tests/this_instrument.py` (labt never overwrites it): `read` for the quick and lasting studies, `results` and `read` for the refusals and the numbers, `study_minutes_max` for the limit, Bluehill's state for the simulator's reading; no go-ahead kind and no STOP side effect (read only: those guards skip, naming why). labt's `test_bridge`, `test_facility`, `test_guards`, `test_requests` and `test_session` taken whole; instront's own tests moved to `tests/test_instront.py` (Bluehill's channels, results, refusals, what the operator changed during a request, the window's values during a read, one helper, results tables whole). The `results` tables named in `studies.WHOLE_IN_CHAT` (labt's `compact(keep=)`), the workaround around `compact` gone. The simulated Bluehill can show open dialogs (`sim_set(dialogs=[...])`) and `Instron.dialogs()` reads them from `status`, so labt's dialog guards run; the real helper reports none (Bluehill's API says when a dialog opens, not when it closes: R8), so nothing changes at the PC. The bridge's Bluehill verbs answer flat (Bluehill's answer with `ok` and `reachable`), as the template's do. Open dialogs are the window's second row. Pin labt 2026.12.12.6. |
 | 2026.12.12.9 | **labt 2026.12.12.5's template (copier update), with what instront and ftirt sent labt.** The window's values stay live: labt's watcher (`Bridge(watch=...)`, a lock so a verb and the watcher never call Bluehill at once) replaces instront's own thread; `read` and `status` publish what they read, so Force and Displacement move during a request (C3), and the row says "as of" when they could not. The helper that holds Bluehill's one API connection is kept by `instrument.local()` and released by `instrument.close()` when the bridge stops (labt's `on_end`; replaces 2026.12.12.6's Host subclass). The runner reads Bluehill whole before and after a request (`Instron.snapshot`: state, sample, locked, security, user, each channel's unit) and reports what differs (`left_changed`: instront changes nothing, so it is the operator's change during the request). `order` in run_studies and validate_studies (a chat's names may arrive sorted). The admin's read-only `diagnostics` kind, never a facility user's. `instront probe`: the snapshot through the session window's bridge (or `--direct` with the window closed); `helper probe` stays. Long readings compacted by labt's `compact` (`compacted`, `compacted_note`); a `results` table is kept whole (its rows are specimens, its last the statistics). Every study has a result ("not started: STOP" is labt's wording). `Instron.dialogs()` is empty: Bluehill's API says when a dialog opens, not when it closes (R8). labt's `test_guards.py`, on instront's kinds. Pin labt 2026.12.12.5. |

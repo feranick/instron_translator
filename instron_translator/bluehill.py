@@ -301,6 +301,7 @@ class SimBluehill:
             out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample,
                    "events": list(s.get("events") or [])[-int(args.get("events", 20)):],     # sim_set(events=...)
                    "dialogs": list(s.get("dialogs") or []),     # open ones: only the simulator knows (Instron.dialogs)
+                   "dialog_open": s.get("dialog_open"),        # the helper's current dialog: sim_set(dialog_open={...})
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
                                  **(({"value": None, "error": SIM_NO_EXTENSOMETER} if off and n in STRAINS
                                      else {"value": v[n]}) if args.get("values", True) else {})}

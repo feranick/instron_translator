@@ -47,13 +47,12 @@ def link(sim: bool | None = None):
 def summary(st: dict) -> dict:
     """What the heartbeat carries of a `status` answer, for the session window."""
     ch = {c.get("name"): c for c in st.get("channels") or []}
-    dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
+    now = st.get("dialog_open")                     # the helper's: from Bluehill's dialog to its next state change
     out = {"reachable": True, "why": "attached to Bluehill", "state": st.get("state"),
            "sample_open": st.get("sample_open"), "tested": st.get("tested"),
            "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch},
-           "dialogs": [str(d) for d in st.get("dialogs") or []]}
-    if dialogs:
-        out["dialog"] = dialogs[-1].get("text")
+           "dialogs": [str(d) for d in st.get("dialogs") or []],
+           "dialog": now.get("text") if isinstance(now, dict) else None}  # None clears the window's row (R8)
     return out
 
 

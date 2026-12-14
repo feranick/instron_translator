@@ -54,9 +54,10 @@ def instrument() -> dict:
         return {"ok": False, "errors": [str(ex)]}
     holder = InstrumentLock(config.lock_path()).holder()
     out = {"ok": True, "instrument": st, "busy_with": (holder or {}).get("request")}
-    if dialogs:
-        out["warnings"] = [f"Bluehill shows {d!r}: nothing that changes the Instron runs until it is closed at "
-                           "the PC" for d in dialogs]
+    warnings = list(st.get("warnings") or []) + [
+        f"Bluehill shows {d!r}: nothing that changes the Instron runs until it is closed at the PC" for d in dialogs]
+    if warnings:                            # the instrument's own too (instront R8, 2026-12-14: read here, empty)
+        out["warnings"] = warnings
     return out
 
 

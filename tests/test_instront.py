@@ -123,21 +123,38 @@ def test_the_panel_shows_the_request_and_its_stop():
     assert p.view()["request"] == {}
 
 
-def test_a_dialog_bluehill_reported_shows_and_reads_go_on():
-    """Bluehill's API reports a dialog when it opens, not when it closes (Instron.dialogs): the window and
-    `instrument` show the last one; a read is not refused (it sends nothing into Bluehill)."""
-    bluehill.sim_set(events=[{"t": "2026-12-12T07:50:00Z", "event": "dialog", "text": "Save changes to the sample?"}])
-    assert "Save changes to the sample?" in api.instrument()["instrument"]["warnings"][0]
+def test_a_dialog_shows_while_open_and_clears_when_answered():
+    """R8 at the PC (planning.md 6.5, 2026-12-14): Bluehill's save prompt opened (a SaveSample dialog event); the
+    operator discarded the change; Bluehill went SampleClosed, BluehillHome. The window kept showing the prompt and
+    `instrument`'s top-level warnings were empty. Now: the dialog the helper says is open (until Bluehill's next
+    state change) shows in both while open, and neither once it closed. A read is never refused for it."""
+    opened = {"t": "2026-12-14T18:18:49Z", "id": "SaveSample", "text": "SaveSample: Save changes to the sample?"}
+    bluehill.sim_set(state="ReadyToStartTest", dialog_open=opened,
+                     events=[{"t": opened["t"], "event": "dialog", "text": opened["text"]}])
+    out = api.instrument()
+    assert out["instrument"]["dialog_open"] == opened and "SaveSample: Save changes" in out["warnings"][0]
+    assert "since 2026-12-14T18:18:49Z" in out["warnings"][0]
     h = bridge.host()
     assert h.start(poll=0.02)
     try:
-        rows = until(lambda: (lambda rs: rs if any(r[0] == "Bluehill asks" for r in rs) else None)(
+        asks = ["Bluehill asks", "SaveSample: Save changes to the sample? (answer it in Bluehill)"]
+        until(lambda: asks in session.Panel().rows())
+        r = api.run_studies({"now": {"kind": "read"}}, wait_s=0, inline=True)          # not refused for it
+        assert until(ended(r["request"]))["state"] == "finished"
+        bluehill.sim_set(state="BluehillHome", dialog_open=None,                     # discarded: the helper's end
+                         events=[{"t": opened["t"], "event": "dialog", "text": opened["text"]},
+                                 {"t": "2026-12-14T18:19:20Z", "event": "state", "text": "SampleClosed"},
+                                 {"t": "2026-12-14T18:19:21Z", "event": "state", "text": "BluehillHome"}])
+        rows = until(lambda: (lambda rs: rs if rs[0][1].startswith("Bluehill: BluehillHome") else None)(
             session.Panel().rows()))
-        assert ["Bluehill asks", "Save changes to the sample? (answer it in Bluehill)"] in rows
+        assert not any(r[0] == "Bluehill asks" for r in rows)                         # the stale row of R8: gone
+        bridge.Link().call("status", timeout_s=5)                                     # a published status clears too
+        assert bridge.Link().client.heartbeat()["instrument"]["dialog"] is None
     finally:
         h.end_when_free()
-    r = api.run_studies({"now": {"kind": "read"}}, wait_s=0, inline=True)
-    assert until(ended(r["request"]))["state"] == "finished"
+    out = api.instrument()
+    assert "warnings" not in out and "dialog_open" not in out["instrument"]
+    assert any(e["text"] == "SaveSample: Save changes to the sample?" for e in out["instrument"]["events"])
 
 
 def test_what_changed_in_bluehill_during_a_request_is_reported():

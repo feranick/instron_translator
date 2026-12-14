@@ -355,6 +355,13 @@ remain open. Strain channels returned zero at home, which does not establish ext
   displayed only the five specimen numbers. The sample had no statistics rows.
   The direct probes have no study request IDs. After starting the bridge again over SSH
   in the existing desktop login, it reached the same Bluehill sample.
+- **C4 passed against Bluehill's screen** (recorded 2026-12-14 from the validation summary; the operator compared over
+  RDP). Five-specimen sample: Table 1's headings and all five specimen rows matched Bluehill
+  (`20261214_114916_183_6398`); Table 2 held only the specimen numbers 1-5, in both (`20261214_114918_288_a89e`).
+  A second saved sample: Table 1 matched for specimen 1, the heading `Force at Break (Cursor) [lbf]` and the value
+  2380.54 included (`20261214_115234_776_2f38`); Table 2 held only specimen number 1 (`20261214_115236_658_e0c0`).
+  Neither sample showed statistics rows, in either view. Still to see: statistics rows, a populated Table 2,
+  specimen labels and exclusions, a table that is not available.
 
 ### 6.4 Read-only behavior and fresh-login check, 2026-12-14
 
@@ -388,3 +395,33 @@ The operator confirmed that the session-window row remained visible. The bridge 
 still exposed the earlier `SaveSample` event as `dialog`, even though its current `dialogs`
 list was empty and its state was `BluehillHome`. The event log recorded `SampleClosed`
 and `BluehillHome` after `SaveSample`.
+
+### 6.6 The R8 fix and what labt gets, instront 2026.12.14.1
+
+**What 6.5 showed of Bluehill's dialogs**: Bluehill calls the API client's `OnBluehillDialog` when a prompt opens; the
+helper answers `None` and the prompt stays on Bluehill's screen for the operator (as intended). Nothing says when the
+prompt closes, but answering it was followed by Bluehill's state changes (`SampleClosed`, `BluehillHome`).
+**Why R8 failed**: the window's "Bluehill asks" and `instrument.warnings` came from the last dialog *event* (any of
+the last 20), which nothing cleared; `api.instrument()`'s top-level `warnings` came only from `Instron.dialogs()`,
+empty at the PC by design. Two places, different rules, neither "open now".
+**The fix**: the helper (protocol 3) keeps the dialog Bluehill shows now, from `OnBluehillDialog` until Bluehill's next
+state change or its closing, and `status` returns it as `dialog_open`. `instrument` warns of it (top level and
+`instrument.warnings`) only while it is open; the bridge's summary carries it as `dialog` and sets None when it
+closed, so the window's row goes (a publish merges: None replaces the old one). Older dialogs stay in `events`. A test
+compiles a check against the helper (`OnBluehillDialog`, then a state change, then Bluehill closing) and one replays
+6.5 on the simulator. `dialog_open` does not refuse requests (`Instron.dialogs()` stays empty at the PC): a prompt
+answered with no change of state (Cancel on a save prompt?) would stay "open" until Bluehill's next state change, and
+would refuse every read until then; a read sends nothing into Bluehill.
+**R8 again** (TESTING.md): a disposable sample's save prompt answered Discard, then Cancel, then Save; each time,
+while it is open: `instront instrument`'s `warnings` and the window's row; after it is answered: both gone within 5 s.
+If Cancel leaves it "open", record the events after it (`instrument`'s `events`) to find what does mark its end.
+
+**For labt, 2026-12-14** (to send with 2026.12.14.1):
+1. **The bridge's task needs its working directory (bug, every translator).** 6's first bullet: at the Instron PC
+   the scheduled task failed with `0x8007010B` (ERROR_DIRECTORY, "the directory name is invalid") until the account's
+   `instront` folder was created by hand. The template's `cli.py` passes `workdir=str(config.home())` to
+   `winsetup.start_in_desktop` and `winsetup.register_at_logon`, which put it in the task's action
+   (`-WorkingDirectory`); nothing creates it for an account that never ran the tool.
+2. **`api.instrument()`'s warnings drop the instrument's own (template).** The top-level `warnings` hold only
+   `dialogs()`; a status's own `warnings` (instront: a Bluehill prompt open) stay nested in `instrument`, and an
+   operator checking the top level saw none. instront 2026.12.14.1 lists both at the top.

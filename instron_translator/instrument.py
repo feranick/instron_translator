@@ -58,7 +58,8 @@ class Instron:
 
     def status(self) -> dict:
         """The instrument now: whether it can be reached; Bluehill's state, the sample, every physical channel with
-        its value and unit (as Bluehill shows it), Bluehill's recent dialogs and states."""
+        its value and unit (as Bluehill shows it), the dialog Bluehill shows now (`dialog_open`, with a warning), and
+        its recent events (dialogs, states)."""
         out = {"simulated": self.simulated}
         try:
             st = self.link.call("status", {"values": True}, timeout_s=30)
@@ -68,16 +69,17 @@ class Instron:
             out["bridge"] = self.link.heartbeat()           # after the op: what the bridge says now
         if st.get("reachable") is False:
             return {**out, **st}
-        dialogs = [e for e in st.get("events") or [] if e.get("event") == "dialog"]
+        now = st.get("dialog_open")
         out.update(reachable=True, state=st.get("state"), sample_open=st.get("sample_open"),
                    tested=st.get("tested"), specimen_under_test=st.get("specimen_under_test"),
                    channels=[{k: c.get(k) for k in ("name", "value", "unit", "type", "error") if k != "error" or c.get(k)}
                              for c in st.get("channels", [])],
                    bluehill={k: st.get(k) for k in ("locked", "security", "user", "api_assembly", "helper")},
                    events=(st.get("events") or [])[-10:])
-        if dialogs:
-            out["warnings"] = [f"Bluehill showed a dialog at {dialogs[-1].get('t')}: {dialogs[-1].get('text')} "
-                               "(the operator answers it in Bluehill)"]
+        if isinstance(now, dict):           # until Bluehill's next state change (planning.md 6.5); older ones: events
+            out["dialog_open"] = now
+            out["warnings"] = [f"Bluehill shows a dialog (since {now.get('t')}): {now.get('text')}; the operator "
+                               "answers it in Bluehill"]
         return out
 
     def snapshot(self) -> dict:
@@ -92,10 +94,12 @@ class Instron:
 
     def dialogs(self) -> list:
         """Bluehill's open dialogs, which labt's runner and bridge refuse to send commands into: the `dialogs` of
-        Bluehill's status. Bluehill's API calls back when a dialog opens (the helper answers it None: it stays the
-        operator's), never when it closes, so the helper cannot say one is still open and sends none (TESTING.md R8
-        will show what a dialog looks like); the simulator does (sim_set(dialogs=[...])), so labt's guards run. The
-        session window shows the last dialog Bluehill reported ("Bluehill asks")."""
+        Bluehill's status, which the real helper leaves empty; the simulator fills it (sim_set(dialogs=[...])), so
+        labt's guards run. Bluehill's API calls back when a dialog opens (the helper answers it None: it stays the
+        operator's), never when it closes: the helper takes the next state change as its end (`dialog_open`, shown
+        in status's warnings and the window's "Bluehill asks"). That is not used to refuse requests: a dialog
+        answered with no change of state (Cancel?) would refuse every read until the next one (TESTING.md R8), and a
+        read sends nothing into Bluehill."""
         try:
             st = self.link.call("status", {"values": False, "brief": True, "channels": ["-"], "events": 0},
                                 timeout_s=20)
