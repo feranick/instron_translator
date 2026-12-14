@@ -2,6 +2,10 @@
 
 ## Validation records
 
+- **2026-12-14, R8 on 2026.12.12.11.** Bluehill's open save prompt appeared as a
+  `SaveSample` event. MCP returned no live dialog warning while the prompt was visible.
+  The R8 warning criterion remains unmet. See [planning.md §6.5](planning.md#65-save-prompt-visibility-r8-2026-12-14).
+
 - **2026-12-14, fresh console login on 2026.12.12.11.** Starting the bridge from SSH opened
   the instront desktop session and reached Bluehill. The idle bridge ping took 0.120 s. The operator confirmed the session window agreed with the Bluehill display.
   See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).

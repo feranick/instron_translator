@@ -371,3 +371,13 @@ remain open. Strain channels returned zero at home, which does not establish ext
   open. The first ping during startup took 1.158 s. Once idle, the bridge answered in 0.120 s.
 - **R4 passed.** The operator confirmed the session window showed Home, no sample, and
   force and displacement consistent with the Bluehill display. The idle heartbeat and ping passed.
+
+### 6.5 Save prompt visibility (R8), 2026-12-14
+
+**R8 failed its live warning criterion on 2026.12.12.11.** With the frame idle, the operator
+changed a specimen note on a disposable saved-sample copy and clicked Home. The operator
+confirmed that Bluehill's save prompt was visibly open. The bridge remained alive and
+attached. Both SSH status and MCP `instrument` returned a `SaveSample` dialog event at
+13:18:49 Eastern, while the bridge's live `dialogs` list and MCP `warnings` were empty.
+Bluehill still reported an open sample. The prompt remained visible for the operator to answer.
+A status call has no study request ID.
