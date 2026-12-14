@@ -2,6 +2,10 @@
 
 ## Validation records
 
+- **2026-12-14, fresh console login on 2026.12.12.11.** Starting the bridge from SSH opened
+  the instront desktop session and reached Bluehill. The idle bridge ping took 0.120 s. The operator confirmed the session window agreed with the Bluehill display.
+  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
+
 - **2026-12-14, read-only behavior on 2026.12.12.11.** Codex declined the hypothetical test
   start and jog request. The live study schema exposed only read-only kinds.
   See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).

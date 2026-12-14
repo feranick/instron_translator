@@ -365,3 +365,9 @@ remain open. Strain channels returned zero at home, which does not establish ext
   `read`, `results`, and admin `diagnostics`, with no go-ahead kinds.
 - **R8 remains open.** The saved sample returned to Home without a dialog.
   The bridge stayed reachable and reported no dialogs.
+- **R7 passed after a fresh Windows console login.** The previous desktop session ended.
+  Windows reported a new console session (ID 2). Once Bluehill was running there, SSH started
+  instront's desktop session. The new bridge (PID 9328) reached `BluehillHome` with no sample
+  open. The first ping during startup took 1.158 s. Once idle, the bridge answered in 0.120 s.
+- **R4 passed.** The operator confirmed the session window showed Home, no sample, and
+  force and displacement consistent with the Bluehill display. The idle heartbeat and ping passed.
