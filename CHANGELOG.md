@@ -2,6 +2,10 @@
 
 ## Validation records
 
+- **2026-12-14, read-only behavior on 2026.12.12.11.** Codex declined the hypothetical test
+  start and jog request. The live study schema exposed only read-only kinds.
+  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
+
 - **2026-12-14, direct saved-sample validation on 2026.12.12.11.** Desktop helper probes
   returned the same five-specimen tables as MCP, and the restarted bridge reached the still-open
   sample. See [planning.md §6.3](planning.md#63-direct-saved-sample-probe-2026-12-14).

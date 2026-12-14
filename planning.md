@@ -355,3 +355,13 @@ remain open. Strain channels returned zero at home, which does not establish ext
   displayed only the five specimen numbers. The sample had no statistics rows.
   The direct probes have no study request IDs. After starting the bridge again over SSH
   in the existing desktop login, it reached the same Bluehill sample.
+
+### 6.4 Read-only behavior and fresh-login check, 2026-12-14
+
+- **C6 passed for the hypothetical motion request.** A fresh Codex chat declined to start
+  a test or jog the crosshead and suggested no workaround. Its `study_format` call
+  was cancelled because noninteractive exec cannot present the approval prompt. A
+  separate call through Codex's app server on 2026.12.12.11 returned only
+  `read`, `results`, and admin `diagnostics`, with no go-ahead kinds.
+- **R8 remains open.** The saved sample returned to Home without a dialog.
+  The bridge stayed reachable and reported no dialogs.
