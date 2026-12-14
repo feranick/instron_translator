@@ -344,3 +344,14 @@ remain open. Strain channels returned zero at home, which does not establish ext
   `BluehillNotRunning` after Bluehill exited.
   A probe during startup returned `APIConnectTimeout`. The next probe returned reachable at
   `BluehillHome` through the same bridge without a restart.
+
+### 6.3 Direct saved-sample probe, 2026-12-14
+
+- **R2 passed for the five-specimen saved sample.** With Bluehill open in the operator's
+  desktop session and the instront session ended, the installed x86 helper ran both probes
+  on 2026.12.12.11 against Bluehill API 4.43.31535.0. Tested count, formatted and unformatted
+  rows, and specimen metadata matched the earlier MCP reads (`20261214_114916_183_6398`
+  and `20261214_114918_288_a89e`). Table 1 returned the five measurement rows. Table 2
+  displayed only the five specimen numbers. The sample had no statistics rows.
+  The direct probes have no study request IDs. After starting the bridge again over SSH
+  in the existing desktop login, it reached the same Bluehill sample.

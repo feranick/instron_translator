@@ -2,6 +2,10 @@
 
 ## Validation records
 
+- **2026-12-14, direct saved-sample validation on 2026.12.12.11.** Desktop helper probes
+  returned the same five-specimen tables as MCP, and the restarted bridge reached the still-open
+  sample. See [planning.md §6.3](planning.md#63-direct-saved-sample-probe-2026-12-14).
+
 - **2026-12-14, operator-assisted idle validation.** On 2026.12.12.11, install and profile
   checks passed, live force and displacement matched the Bluehill display
   (`20261214_125258_590_85f9`), and the session-window STOP recorded a terminal state after
