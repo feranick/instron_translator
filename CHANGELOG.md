@@ -1,5 +1,12 @@
 # Changelog
 
+## Validation records
+
+- **2026-12-14, installed version 2026.12.12.11.** Verified bridge startup over SSH in the existing
+  desktop login after creating its missing working directory. Codex's `instrument` call reached
+  live Bluehill and returned force and displacement. See [planning.md §6](planning.md#6-codex-over-ssh-2026-12-14).
+  Request ID is inapplicable to this status-only call.
+
 | Version | What and why |
 |---|---|
 | 2026.12.12.11 | labt 2026.12.12.7's template (copier update): its `test_session.py` and `test_guards.py` check only what they guard (the window never calls Bluehill, from `connect()` or `local()`, and its rows change once the bridge runs; an open dialog shown in some row), not the template's own rows; instront's marked edits in `test_session.py` are gone, and every template test file is labt's as rendered. The labt pin stays 2026.12.12.6 (.7 changed the template only). |

@@ -293,3 +293,17 @@ nothing).
 **labt's answer, 2026-12-12 (labt 2026.12.12.7):** the panel test checks only that the window called nothing (now
 `local()` too, from the window's thread) and that its rows change; the dialog guard finds the dialog in any row.
 instront 2026.12.12.11 takes both as they come: every template test file is labt's, unchanged.
+
+## 6. Codex over SSH, 2026-12-14
+
+- **P4 / R7 passed for the existing Windows desktop login.** The installed version was instront
+  `2026.12.12.11`. The scheduled task initially returned `0x8007010B` because its working
+  directory was missing. Creating the account's `instront` directory allowed the task to start
+  the bridge. It attached to Bluehill and answered a ping in 0.126 s after the test MCP connection
+  closed. Starting the bridge from SSH after a fresh desktop login remains to be checked.
+- **C1 passed over SSH and C2 passed at the Codex tool level.** The MCP server listed eight tools.
+  A fresh Codex session called `instrument` through the configured `instront` MCP server and
+  returned `reachable: true`, `simulated: false`, `BluehillHome`, and `sample_open: false`.
+  Bluehill API version `4.43.31535.0`. Force was `-0.006258539199829102 KiloNewtons` and
+  displacement was `-19.18784523010254 Millimeters`. This status call has no study request ID.
+  A side-by-side display comparison and a timed study remain to be checked on this release.
