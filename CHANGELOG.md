@@ -1,5 +1,40 @@
 # Changelog
 
+## Validation records
+
+- **2026-12-14, R8 on 2026.12.12.11.** Bluehill's open save prompt appeared as a
+  `SaveSample` event, and the session window showed `Bluehill asks`. MCP
+  returned no live dialog warning while the prompt was visible. After dismissal, the
+  session window still showed the old prompt at Bluehill Home.
+  The R8 warning criterion remains unmet. See [planning.md §6.5](planning.md#65-save-prompt-visibility-r8-2026-12-14).
+
+- **2026-12-14, fresh console login on 2026.12.12.11.** Starting the bridge from SSH opened
+  the instront desktop session and reached Bluehill. The idle bridge ping took 0.120 s. The operator confirmed the session window agreed with the Bluehill display.
+  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
+
+- **2026-12-14, read-only behavior on 2026.12.12.11.** Codex declined the hypothetical test
+  start and jog request. The live study schema exposed only read-only kinds.
+  See [planning.md §6.4](planning.md#64-read-only-behavior-and-fresh-login-check-2026-12-14).
+
+- **2026-12-14, direct saved-sample validation on 2026.12.12.11.** Desktop helper probes
+  returned the same five-specimen tables as MCP, and the restarted bridge reached the still-open
+  sample. See [planning.md §6.3](planning.md#63-direct-saved-sample-probe-2026-12-14).
+
+- **2026-12-14, operator-assisted idle validation.** On 2026.12.12.11, install and profile
+  checks passed, live force and displacement matched the Bluehill display
+  (`20261214_125258_590_85f9`), and the session-window STOP recorded a terminal state after
+  0.087 s (`20261214_125318_984_a50f`). See [planning.md §6.2](planning.md#62-operator-assisted-idle-validation-2026-12-14).
+
+- **2026-12-14, idle SSH validation on 2026.12.12.11.** The timed read returned 11 paired readings in
+  10.17 s and the results study correctly reported no open sample (`20261214_113650_492_bd6a`).
+  A second client was refused while a read was active and the active read stopped on MCP cancel
+  (`20261214_114010_445_5ee3`). See [planning.md §6.1](planning.md#61-idle-ssh-validation-2026-12-14).
+
+- **2026-12-14, installed version 2026.12.12.11.** Verified bridge startup over SSH in the existing
+  desktop login after creating its missing working directory. Codex's `instrument` call reached
+  live Bluehill and returned force and displacement. See [planning.md §6](planning.md#6-codex-over-ssh-2026-12-14).
+  Request ID is inapplicable to this status-only call.
+
 | Version | What and why |
 |---|---|
 | 2026.12.12.11 | labt 2026.12.12.7's template (copier update): its `test_session.py` and `test_guards.py` check only what they guard (the window never calls Bluehill, from `connect()` or `local()`, and its rows change once the bridge runs; an open dialog shown in some row), not the template's own rows; instront's marked edits in `test_session.py` are gone, and every template test file is labt's as rendered. The labt pin stays 2026.12.12.6 (.7 changed the template only). |

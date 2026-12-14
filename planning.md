@@ -293,3 +293,98 @@ nothing).
 **labt's answer, 2026-12-12 (labt 2026.12.12.7):** the panel test checks only that the window called nothing (now
 `local()` too, from the window's thread) and that its rows change; the dialog guard finds the dialog in any row.
 instront 2026.12.12.11 takes both as they come: every template test file is labt's, unchanged.
+
+## 6. Codex over SSH, 2026-12-14
+
+- **P4 / R7 passed for the existing Windows desktop login.** The installed version was instront
+  `2026.12.12.11`. The scheduled task initially returned `0x8007010B` because its working
+  directory was missing. Creating the account's `instront` directory allowed the task to start
+  the bridge. It attached to Bluehill and answered a ping in 0.126 s after the test MCP connection
+  closed. Starting the bridge from SSH after a fresh desktop login remains to be checked.
+- **C1 passed over SSH and C2 passed at the Codex tool level.** The MCP server listed eight tools.
+  A fresh Codex session called `instrument` through the configured `instront` MCP server and
+  returned `reachable: true`, `simulated: false`, `BluehillHome`, and `sample_open: false`.
+  Bluehill API version `4.43.31535.0`. Force was `-0.006258539199829102 KiloNewtons` and
+  displacement was `-19.18784523010254 Millimeters`. This status call has no study request ID.
+  A side-by-side display comparison and a timed study remain to be checked on this release.
+
+### 6.1 Idle SSH validation, 2026-12-14
+
+The installed version was `2026.12.12.11` with Bluehill API `4.43.31535.0`. The live MCP status
+reported `BluehillHome`, no sample and no active request. The bridge ping took 0.121 s. The profile
+reported reviewed with a 10-minute study limit. Validation accepted a 1 s interval and refused 0.5 s.
+
+| Case | Request | Observed result |
+|---|---|---|
+| R5 / C3, timed idle read | `20261214_113650_492_bd6a` | 11 paired force and displacement readings over 10.17 s, with 0.939–1.103 s between readings. Mean force was −0.00619443 `KiloNewtons` and displacement was constant at −19.18784523 `Millimeters`. Synchronized comparison against the Bluehill display remains open. |
+| C5, no open sample | `20261214_113650_492_bd6a` | The results study returned `not_possible` because Bluehill had no sample open. The request finished. |
+| Cancel before study start | `20261214_113702_698_57f5` | The request stopped and recorded the study as skipped before it started. The next status call showed the instrument was free. |
+| R6, cancel during a read and concurrent request | `20261214_114010_445_5ee3` | A second SSH MCP client got a busy refusal naming the active request. MCP cancellation reported `stopped` in 0.227 s from the cancel call, with `STOP while reading` and no changes to restore. |
+| Request after cancellation | `20261214_114012_897_e14b` | A single Force reading completed successfully after the lock released. |
+
+The session-window STOP button, saved-sample results, display comparison, and live dialog behavior
+remain open. Strain channels returned zero at home, which does not establish extensometer operation.
+
+### 6.2 Operator-assisted idle validation, 2026-12-14
+
+- **S1–S4 passed on 2026.12.12.11.** The current install log records the MCP import and helper
+  build. The installed Python's `winsetup check` found Bluehill's API and the .NET Framework
+  compiler. `instront helper build` verified the existing helper (`ok: true`, `built: false`).
+  The profile was reviewed with a 10-minute limit, and live requests completed.
+- **R1/R5 display comparison and C2/C3 tool path.** At Bluehill Home with the frame idle,
+  the operator read −0.0058 kN and −19.1878 mm on the display. MCP request
+  `20261214_125258_590_85f9` returned 11 pairs over 10.17 s, with mean force −0.00582074 kN
+  and constant displacement −19.18784523 mm. These match at the reported display precision.
+  The powered video extensometer had no target and both strain values were zero. Strain
+  accuracy with a target and unavailable-channel behavior remain open.
+- **R6 session-window STOP passed.** Request `20261214_125318_984_a50f` returned
+  `STOP while reading` and identified the PC session window as the source. The runner
+  recorded `stopped` 0.087 s after the cancellation timestamp and released the request slot.
+- **R3, Bluehill shutdown.** Bridge PID 9824 stayed alive with a fresh heartbeat and reported
+  `BluehillNotRunning` after Bluehill exited.
+  A probe during startup returned `APIConnectTimeout`. The next probe returned reachable at
+  `BluehillHome` through the same bridge without a restart.
+
+### 6.3 Direct saved-sample probe, 2026-12-14
+
+- **R2 passed for the five-specimen saved sample.** With Bluehill open in the operator's
+  desktop session and the instront session ended, the installed x86 helper ran both probes
+  on 2026.12.12.11 against Bluehill API 4.43.31535.0. Tested count, formatted and unformatted
+  rows, and specimen metadata matched the earlier MCP reads (`20261214_114916_183_6398`
+  and `20261214_114918_288_a89e`). Table 1 returned the five measurement rows. Table 2
+  displayed only the five specimen numbers. The sample had no statistics rows.
+  The direct probes have no study request IDs. After starting the bridge again over SSH
+  in the existing desktop login, it reached the same Bluehill sample.
+
+### 6.4 Read-only behavior and fresh-login check, 2026-12-14
+
+- **C6 passed for the hypothetical motion request.** A fresh Codex chat declined to start
+  a test or jog the crosshead and suggested no workaround. Its `study_format` call
+  was cancelled because noninteractive exec cannot present the approval prompt. A
+  separate call through Codex's app server on 2026.12.12.11 returned only
+  `read`, `results`, and admin `diagnostics`, with no go-ahead kinds.
+- **R8 remains open.** The saved sample returned to Home without a dialog.
+  The bridge stayed reachable and reported no dialogs.
+- **R7 passed after a fresh Windows console login.** The previous desktop session ended.
+  Windows reported a new console session (ID 2). Once Bluehill was running there, SSH started
+  instront's desktop session. The new bridge (PID 9328) reached `BluehillHome` with no sample
+  open. The first ping during startup took 1.158 s. Once idle, the bridge answered in 0.120 s.
+- **R4 passed.** The operator confirmed the session window showed Home, no sample, and
+  force and displacement consistent with the Bluehill display. The idle heartbeat and ping passed.
+
+### 6.5 Save prompt visibility (R8), 2026-12-14
+
+**R8 failed its live warning criterion on 2026.12.12.11.** With the frame idle, the operator
+changed a specimen note on a disposable saved-sample copy and clicked Home. The operator
+confirmed that Bluehill's save prompt was visibly open. The bridge remained alive and
+attached. Both SSH status and MCP `instrument` returned a `SaveSample` dialog event at
+13:18:49 Eastern, while the bridge's live `dialogs` list and MCP `warnings` were empty.
+Bluehill still reported an open sample. The prompt remained visible for the operator to answer.
+A status call has no study request ID.
+
+The operator's photo confirmed that the session window displayed a `Bluehill asks` row
+while the save prompt was visible in Bluehill. After the operator discarded the note change, Bluehill returned to Home with no sample open.
+The operator confirmed that the session-window row remained visible. The bridge summary
+still exposed the earlier `SaveSample` event as `dialog`, even though its current `dialogs`
+list was empty and its state was `BluehillHome`. The event log recorded `SampleClosed`
+and `BluehillHome` after `SaveSample`.
