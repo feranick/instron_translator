@@ -36,6 +36,7 @@ Nothing else: the setup carries its own Python and every package.
 | instront (required) | `C:\Program Files\instront`: the commands, the MCP server, a private Python with every package, the guides and examples | on |
 | Add instront to every account's PATH | `instront` and `instront-mcp` in any terminal, also over SSH | on |
 | Start menu for every account | instront session, instront PowerShell, the guides, Connect from another computer; for administrators, the admin page and Uninstall | on |
+| Session on every account's desktop | instront session on the common desktop (Public Desktop): every account that logs on sees it | on |
 | Start the session at log-in | the session window (with its bridge) at every log-in of every account, minimized | off |
 | Open port 8923 for users' chats | the firewall rule for the facility session (a facility PC) | on |
 | Make this a facility PC | `instront admin init`, once (section 5) | off |

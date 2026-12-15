@@ -274,6 +274,13 @@ Section "Start menu for every account" SecMenu
   !insertmacro AdminsOnly "$SMPROGRAMS\instront\Uninstall instront.lnk"
 SectionEnd
 
+; The session on the common desktop (Public Desktop: SetShellVarContext all, in .onInit), so every account that logs
+; on finds it there (Nicola, 2026-12-15; labt 2026.12.15.4). The uninstaller removes it.
+Section "Session on every account's desktop" SecDesktop
+  CreateShortcut "$DESKTOP\instront session.lnk" "$INSTDIR\python\pythonw.exe" "-m instron_translator.cli session" \
+    "$INSTDIR\python\pythonw.exe" 0
+SectionEnd
+
 ; Unticked by default (as dsxt's): the session window then opens, minimized, at every log-in of every account, in
 ; that account's desktop session (where Bluehill runs), with the bridge. A second session or bridge for the same
 ; folder brings the first forward or refuses (labt), so one serves.
@@ -338,6 +345,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the session window with the bridge to Bluehill, the facility's pairing and admin page (labt), the MCP server, the Bluehill helper (built here, against this PC's Bluehill), a private Python with every package (numpy, mcp, labt, Tk), the guides and examples."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "instront and instront-mcp for every account, also over SSH (the Claude app's entry is then simply instront-mcp)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "instront session on the common desktop: every account that logs on to this PC sees it."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecLogin} "The session window (and its bridge) opens minimized at every log-in, in the desktop where Bluehill runs. Off: open it from the Start menu, or with instront bridge start over SSH."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFirewall} "A facility PC (instront admin init): the firewall lets users' chats reach instront session on TCP 8923 (domain and private networks). Off: no one else can pair."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFacility} "Once, by an administrator: instront admin init makes C:\ProgramData\instront (policy, usage, the session's certificate) from this account's profile. Kept as it is if it exists."
@@ -368,6 +376,7 @@ Section "Uninstall"
     Pop $0
   ${EndIf}
   RMDir /r "$SMPROGRAMS\instront"
+  Delete "$DESKTOP\instront session.lnk"
   Delete "$SMSTARTUP\instront session.lnk"
   Delete "$SMSTARTUP\instront bridge.lnk"
   RMDir /r "$INSTDIR\python"

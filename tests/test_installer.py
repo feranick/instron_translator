@@ -90,6 +90,10 @@ def test_the_installer_s_files_are_there():
     assert b.version() == instron_translator.__version__
     assert all((ROOT / d).exists() for d in b.DOCS) and (ROOT / "examples").is_dir()
     assert "8923" in nsi and "instron_translator.winsetup install" in nsi and "instront-installing" in nsi
+    # the session on the common desktop (every account sees it), removed by the uninstaller (labt 2026.12.15.4)
+    assert 'CreateShortcut "$DESKTOP\\instront session.lnk"' in nsi and 'Delete "$DESKTOP\\instront session.lnk"' in nsi
+    init = nsi[nsi.index("Function .onInit"):]
+    assert "SetShellVarContext all" in init[:init.index("FunctionEnd")]        # $DESKTOP: the common desktop
     end = (INSTALLER / "instront-end.ps1").read_text()
     assert "runner.json" in end and "instront-exit" in end           # labt's request folders: the runner's pid
 

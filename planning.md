@@ -425,3 +425,11 @@ If Cancel leaves it "open", record the events after it (`instrument`'s `events`)
 2. **`api.instrument()`'s warnings drop the instrument's own (template).** The top-level `warnings` hold only
    `dialogs()`; a status's own `warnings` (instront: a Bluehill prompt open) stay nested in `instrument`, and an
    operator checking the top level saw none. instront 2026.12.14.1 lists both at the top.
+
+**labt 2026.12.15.4 taken in, instront 2026.12.15.1** (pin, copier update; no conflicts): every account recorded when
+its session starts, the admin page's Users with every such account (new, refused and why, Own row), "instront session"
+on the common desktop. labt rendered the new Users section from a test facility only; **at the Instron PC, in a real
+browser**: `instront admin` (as an administrator), Users: the accounts that started sessions on 12-12 and 12-14 listed,
+with first and last seen; a refused account (a session from an account the policy does not allow) shown with its
+reason; Mark all reviewed, then a new account's session tagged new; Own row, then the account's own cap honoured. And
+the desktop icon after installing, for an account other than the installer's.
