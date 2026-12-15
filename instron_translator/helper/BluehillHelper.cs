@@ -31,7 +31,7 @@ namespace Instront
 {
     public static class Program
     {
-        public const string Version = "3";           // the helper's protocol; instront rebuilds it when this file changes
+        public const string Version = "4";           // the helper's protocol; instront rebuilds it when this file changes
         internal static string ApiDir;
 
         public static int Main(string[] argv)
@@ -255,8 +255,16 @@ namespace Instront
                 case "read": return Read(a);
                 case "results": return Results(a);
                 case "units": return new List<string>(Enum.GetNames(typeof(EnumUnits)));
-                default: throw new ApiError("UnknownOp", "unknown op " + op +
-                                            ": hello, connect, status, read, results, units, quit");
+                case "create_sample": return SampleFile(a, true);
+                case "continue_sample": return SampleFile(a, false);
+                case "save_sample": return SaveSample(a);
+                case "get_params": return Params(a, false);
+                case "set_params": return Params(a, true);
+                case "list_items": return ListItems(a);
+                case "balance": return Balance(a);
+                default: throw new ApiError("UnknownOp", "unknown op " + op + ": hello, connect, status, read, results, " +
+                                            "units, create_sample, continue_sample, save_sample, get_params, " +
+                                            "set_params, list_items, balance, quit");
             }
         }
 
@@ -483,6 +491,190 @@ namespace Instront
         }
 
         delegate object Getter();
+
+        // ---- what changes Bluehill (2026.12.15.2): a sample from a method, a saved sample, parameters, a balance.
+        // Each answers what Bluehill says after it (its state, the value read back); a refusal is an ApiError with
+        // Bluehill's own code (EnumAPIErrors: SampleNotClosed, ParameterIsReadOnly, FileNotFound...).
+
+        static T Named<T>(string name, string what) where T : struct
+        {
+            T v;
+            if (string.IsNullOrEmpty(name) || !char.IsLetter(name[0]) || !Enum.TryParse<T>(name, false, out v) ||
+                !Enum.IsDefined(typeof(T), v))
+                throw new ApiError(what == "unit" ? "UnknownUnit" : "ParameterDoesNotExist",
+                                   "Bluehill has no " + what + " named " + (name ?? "(none)"));
+            return v;
+        }
+
+        static void Ok(EnumAPIErrors r, string what)
+        {
+            if (r != EnumAPIErrors.NoError)
+                throw new ApiError(r.ToString(), "Bluehill: " + r + ", " + what);
+        }
+
+        static string Text(Dictionary<string, object> a, string key)
+        {
+            object v;
+            return a.TryGetValue(key, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : null;
+        }
+
+        Dictionary<string, object> SampleFile(Dictionary<string, object> a, bool fromMethod)
+        {
+            var api = Api(Int(a, "timeout_s", 12));
+            string path = Text(a, "path");
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                throw new ApiError("FileNotFound", "no file " + (path ?? "(none)") + " at this PC");
+            var state = api.GetCurrentState();
+            if (SampleOpen(state))
+                throw new ApiError("SampleNotClosed", "Bluehill has a sample open (" + state + "): the operator " +
+                                   "saves or closes it in Bluehill first");
+            var r = (fromMethod ? api.CreateSample(path) : api.ContinueSample(path)).GetAwaiter().GetResult();
+            Ok(r, (fromMethod ? "creating a sample from " : "continuing the sample ") + path);
+            var w = api.WaitForBluehillState(EnumBluehillState.ReadyToStartTest, Int(a, "wait_s", 20))
+                       .GetAwaiter().GetResult();
+            var d = new Dictionary<string, object>();
+            d["path"] = path;
+            d["ready_to_test"] = w == EnumAPIErrors.NoError;
+            d["state"] = api.GetCurrentState().ToString();
+            d["tested"] = Try(delegate { return (object)api.GetNumberOfTestedSpecimens(); });
+            return d;
+        }
+
+        Dictionary<string, object> SaveSample(Dictionary<string, object> a)
+        {
+            var api = Api(Int(a, "timeout_s", 12));
+            string path = Text(a, "path");
+            if (string.IsNullOrEmpty(path))
+                throw new ApiError("FileNotFound", "no path to save to");
+            if (File.Exists(path))
+                throw new ApiError("FileExists", path + " exists: instront never saves over a file");
+            Ok(api.SaveSample(path).GetAwaiter().GetResult(), "saving the sample to " + path);
+            var d = new Dictionary<string, object>();
+            d["path"] = path;
+            d["saved"] = File.Exists(path);
+            d["state"] = api.GetCurrentState().ToString();
+            return d;
+        }
+
+        // One parameter, read (and first set, if `set`): {type: dimension|string|list|bool, id, specimen, unit, value}.
+        // specimen 0: the sample's and the default specimen's (Bluehill_API.pdf). A dimension's value is in `unit`.
+        object Param(IBluehillAPIService api, Dictionary<string, object> p, bool set)
+        {
+            string type = Text(p, "type"), id = Text(p, "id");
+            int spec = Int(p, "specimen", 0);
+            object v;
+            p.TryGetValue("value", out v);
+            var d = new Dictionary<string, object>();
+            d["id"] = id;
+            d["specimen"] = spec;
+            switch (type)
+            {
+                case "dimension":
+                {
+                    var pid = Named<EnumParamsDimension>(id, "dimension parameter");
+                    var unit = Named<EnumUnits>(Text(p, "unit"), "unit");
+                    if (set)
+                        Ok(api.SetParameterDimension(pid, spec, unit, Convert.ToDouble(v, CultureInfo.InvariantCulture))
+                              .GetAwaiter().GetResult(), "setting " + id);
+                    d["value"] = Num(api.GetParameterDimension(pid, spec, unit));
+                    d["unit"] = unit.ToString();
+                    break;
+                }
+                case "string":
+                {
+                    var pid = Named<EnumParamsString>(id, "text parameter");
+                    if (set)
+                        Ok(api.SetParameterString(pid, spec, Convert.ToString(v, CultureInfo.InvariantCulture))
+                              .GetAwaiter().GetResult(), "setting " + id);
+                    d["value"] = api.GetParameterString(pid, spec);
+                    break;
+                }
+                case "list":
+                {
+                    var pid = Named<EnumParamsList>(id, "choice parameter");
+                    if (set)
+                        Ok(api.SetParameterListSelectedValue(pid, spec, Convert.ToInt32(v, CultureInfo.InvariantCulture))
+                              .GetAwaiter().GetResult(), "setting " + id);
+                    var item = api.GetParameterListSelectedItem(pid, spec);
+                    d["value"] = item == null ? null : (object)item.Index;
+                    d["choice"] = item == null ? null : item.DisplayName;
+                    break;
+                }
+                case "bool":
+                {
+                    var pid = Named<EnumParamsBool>(id, "yes/no parameter");
+                    if (set)
+                        Ok(api.SetParameterBool(pid, spec, Convert.ToBoolean(v, CultureInfo.InvariantCulture))
+                              .GetAwaiter().GetResult(), "setting " + id);
+                    d["value"] = api.GetParameterBool(pid, spec);
+                    break;
+                }
+                default:
+                    throw new ApiError("ParameterDoesNotExist", "a parameter's type is dimension, string, list or bool");
+            }
+            return d;
+        }
+
+        // A list of parameters, each read (or set, then read back), in order; the first that fails ends it, and says
+        // which (the ones before it are set; the ones after it are not touched).
+        Dictionary<string, object> Params(Dictionary<string, object> a, bool set)
+        {
+            var api = Api(Int(a, "timeout_s", 12));
+            var done = new List<object>();
+            var d = new Dictionary<string, object>();
+            d["params"] = done;
+            object ps;
+            if (!a.TryGetValue("params", out ps) || !(ps is IEnumerable))
+                return d;
+            foreach (var x in (IEnumerable)ps)
+            {
+                var p = x as Dictionary<string, object>;
+                if (p == null)
+                    continue;
+                try { done.Add(Param(api, p, set)); }
+                catch (Exception ex)
+                {
+                    string code;
+                    string text = Program.Text(ex, out code);
+                    var e = new Dictionary<string, object>();
+                    e["id"] = Text(p, "id");
+                    e["error"] = text;
+                    e["code"] = code ?? (ex is ApiError ? ((ApiError)ex).Code : null);
+                    d["failed"] = e;
+                    break;
+                }
+            }
+            d["state"] = api.GetCurrentState().ToString();
+            return d;
+        }
+
+        List<object> ListItems(Dictionary<string, object> a)
+        {
+            var api = Api(Int(a, "timeout_s", 12));
+            var pid = Named<EnumParamsList>(Text(a, "id"), "choice parameter");
+            var items = new List<object>();
+            var got = api.GetParameterListItems(pid);
+            if (got != null)
+                foreach (var i in got)
+                {
+                    var d = new Dictionary<string, object>();
+                    d["index"] = i.Index;
+                    d["choice"] = i.DisplayName;
+                    items.Add(d);
+                }
+            return items;
+        }
+
+        Dictionary<string, object> Balance(Dictionary<string, object> a)
+        {
+            var api = Api(Int(a, "timeout_s", 12));
+            string name = Text(a, "measurement");
+            Ok(api.BalanceMeasurement(name).GetAwaiter().GetResult(), "balancing " + name);
+            var d = new Dictionary<string, object>();
+            d["measurement"] = name;
+            d["state"] = api.GetCurrentState().ToString();
+            return d;
+        }
 
         static object Try(Getter g)
         {

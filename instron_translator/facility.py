@@ -19,7 +19,8 @@ from lab_translator.instrument import Instrument, Limit
 from . import __version__, config, profile, studies
 
 # Each limit an admin may lower per account: its policy key, label, unit, and where the instrument's own maximum is in
-# the profile's "limits". Read only for now: the frame's force, travel and rate join with the first kind that moves.
+# the profile's "limits". instront moves nothing (the operator runs the frame): what changes the next test
+# (test_settings) or a channel (balance) waits for a person's go-ahead at the PC instead of a limit (planning.md 7).
 LIMITS = [
     Limit("study_minutes_max", "longest study", "min", "study_minutes_max"),
 ]

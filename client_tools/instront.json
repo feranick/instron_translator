@@ -49,7 +49,7 @@
  },
  {
   "name": "instrument",
-  "description": "The instrument now, read only: whether Bluehill can be reached, its state, whether a sample is open (and how\nmany specimens are tested), each channel's value and unit, Bluehill's recent dialogs, and the request that holds\nit.",
+  "description": "The instrument now, read only: whether Bluehill can be reached, its state, whether a sample is open (and how\nmany specimens are tested), each channel's value and unit, a dialog Bluehill shows now and its recent ones, and\nthe request that holds it.",
   "inputSchema": {
    "properties": {},
    "title": "instrumentArguments",
@@ -145,7 +145,7 @@
  },
  {
   "name": "cancel",
-  "description": "STOP a request: it stops at once, puts the set-up back and keeps what is done. No question first.",
+  "description": "STOP a request: it stops at once and keeps what is done (what instront set in Bluehill stays). No question\nfirst.",
   "inputSchema": {
    "properties": {
     "request": {

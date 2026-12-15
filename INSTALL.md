@@ -11,8 +11,11 @@ Bluehill 4.43.31535), from a small helper the setup **builds at the PC**, with t
 where Bluehill runs, so the **session window** (Start > instront > instront session) must be open in that session: it
 runs the bridge, and everything else (the chat, the command line, SSH) goes through it. Without Bluehill on the PC the
 setup still installs (a warning), and each account builds the helper at its first use once Bluehill is there. This
-version reads only: Bluehill's channels and the results of the sample open in it. `planning.md` keeps the dates and
-findings.
+version reads Bluehill's channels and results, loads Bluehill's methods and saved samples, sets a sample's settings and
+saves it; it moves nothing (planning.md 7). Which of Bluehill's folders it may use is the profile's `bluehill` (`instront
+profile show`; Bluehill's folder `C:\Users\Public\Documents\Instron\Bluehill Universal`, methods from `Templates`
+except `Templates/Service`, samples from `Output`, saves into `Output\instront`): an administrator narrows them, for
+example `instront profile set bluehill.methods '["Templates/instront"]'`. `planning.md` keeps the dates and findings.
 
 ## 1. What is needed
 

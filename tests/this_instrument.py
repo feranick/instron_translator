@@ -16,8 +16,9 @@ def lasting(seconds: float) -> dict:
 
 QUICK = {"kind": "read"}                # one reading; read is among studies.DEFAULT_KINDS
 
-# instront reads only (planning.md 2): no kind needs the go-ahead and nothing is set, so nothing is put back.
-GO_AHEAD = None
+# instront moves nothing; what it sets in Bluehill stays (planning.md 7), so nothing is put back.
+GO_AHEAD = None                         # instront's go-ahead kinds (test_settings, balance) leave what they set: no put-back
+                                        # to check (labt's guard needs SETS with it); test_instront.py tests them
 GO_AHEAD_ASKS = None
 SETS = None
 

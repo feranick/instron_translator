@@ -33,7 +33,8 @@ from lab_translator import store
 
 from . import config
 
-OPS = ("hello", "status", "read", "results", "units")
+OPS = ("hello", "status", "read", "results", "units", "create_sample", "continue_sample", "save_sample", "get_params",
+       "set_params", "list_items", "balance")
 HELPER_NAME = "instront-bluehill.exe"
 
 
@@ -352,14 +353,90 @@ class SimBluehill:
                     "formatted": [head, *[[str(c) if not isinstance(c, float) else f"{c:.3f}" for c in r]
                                           for r in body]] if sp else [],
                     "values": body if sp else []}
+        if op in ("create_sample", "continue_sample"):
+            path = str(args.get("path") or "")
+            if not os.path.isfile(path):
+                raise BluehillError(f"no file {path} at this PC", "FileNotFound")
+            if sample:
+                raise BluehillError(f"Bluehill has a sample open ({state}): the operator saves or closes it in "
+                                    "Bluehill first", "SampleNotClosed")
+            sim_set(state="ReadyToStartTest", file=path, params={},
+                    specimens=[] if op == "create_sample" else SIM_DEFAULT["specimens"])
+            return {"path": path, "ready_to_test": True, "state": "ReadyToStartTest",
+                    "tested": 0 if op == "create_sample" else len(SIM_DEFAULT["specimens"])}
+        if op == "save_sample":
+            path = str(args.get("path") or "")
+            if not sample:
+                raise BluehillError(f"Bluehill shows no sample ({state})", "SampleNotOpen")
+            if os.path.exists(path):
+                raise BluehillError(f"{path} exists: instront never saves over a file", "FileExists")
+            Path(path).write_text('<?xml version="1.0" encoding="UTF-16"?><sample><Preview><Name>Saved by</Name>'
+                                  '<Value>the simulator</Value></Preview></sample>', encoding="utf-16")
+            return {"path": path, "saved": True, "state": state}
+        if op in ("get_params", "set_params"):
+            if not sample:
+                raise BluehillError(f"Bluehill shows no sample ({state})", "SampleNotOpen")
+            params, done, failed = dict(s.get("params") or {}), [], None
+            for p in args.get("params") or []:
+                key, t = f"{p.get('specimen', 0)}:{p.get('id')}", p.get("type")
+                try:
+                    if int(p.get("specimen", 0)) > max(len(s["specimens"]) + 1, 1):
+                        raise BluehillError(f"Bluehill: SpecimenDoesNotExist, specimen {p.get('specimen')}",
+                                            "SpecimenDoesNotExist")
+                    if p.get("id") in SIM_READ_ONLY:
+                        raise BluehillError(f"Bluehill: ParameterIsReadOnly, setting {p.get('id')}", "ParameterIsReadOnly")
+                    if t == "dimension" and p.get("unit") not in SIM_UNITS:
+                        raise BluehillError(f"Bluehill has no unit named {p.get('unit')}", "UnknownUnit")
+                    if op == "set_params":
+                        params[key] = sim_convert(p["value"], p.get("unit"), "Millimeters") \
+                            if t == "dimension" and p.get("unit") in SIM_LENGTH else p.get("value")
+                    v = params.get(key)
+                    if t == "dimension" and p.get("unit") in SIM_LENGTH and v is not None:
+                        v = sim_convert(v, "Millimeters", p["unit"])
+                    d = {"id": p.get("id"), "specimen": p.get("specimen", 0), "value": v}
+                    if t == "dimension":
+                        d["unit"] = p.get("unit")
+                    if t == "list":
+                        d["choice"] = (SIM_CHOICES[v] if isinstance(v, int) and v < len(SIM_CHOICES) else None)
+                    done.append(d)
+                except BluehillError as ex:
+                    failed = {"id": p.get("id"), "error": str(ex), "code": ex.code}
+                    break
+            if op == "set_params":
+                sim_set(params=params)
+            return {"params": done, "state": state, **({"failed": failed} if failed else {})}
+        if op == "list_items":
+            if not sample:
+                raise BluehillError(f"Bluehill shows no sample ({state})", "SampleNotOpen")
+            return [{"index": i, "choice": c} for i, c in enumerate(SIM_CHOICES)]
+        if op == "balance":
+            name = str(args.get("measurement") or "")
+            key = {"force": "force_kN", "displacement": "displacement_mm"}.get(name.lower())
+            if not key:
+                raise BluehillError(f"Bluehill: ChannelDoesNotExist, balancing {name}", "ChannelDoesNotExist")
+            sim_set(**{key: 0.0})
+            return {"measurement": name, "state": state}
         raise BluehillError(f"unknown op {op}: {', '.join(OPS)}", "UnknownOp")
 
     def close(self) -> None:
         pass
 
 
+SIM_LENGTH = {"Millimeters": 1.0, "Centimeters": 10.0, "Meters": 1000.0, "Inches": 25.4}
+SIM_UNITS = set(SIM_LENGTH) | {"MillimetersPerMinute", "MillimetersPerSecond", "Celsius", "Seconds", "KiloNewtons",
+                               "Newtons", "Percent", "NoUnit", "PoundsPerSquareInch"}
+SIM_READ_ONLY = {"SpecimenCalculatedArea", "SpecimenCalculatedFinalArea"}
+SIM_CHOICES = ["Rectangular", "Circular", "Tube"]
+
+
+def sim_convert(v: float, frm: str, to: str) -> float:
+    return float(v) * SIM_LENGTH[frm] / SIM_LENGTH[to]
+
+
 # ==================================================================== the bridge's link (anywhere)
-ALLOWANCE_S = {"hello": 30, "status": 45, "read": 30, "results": 90, "units": 30}     # each op's time in the bridge
+ALLOWANCE_S = {"hello": 30, "status": 45, "read": 30, "results": 90, "units": 30,      # each op's time in the bridge
+               "create_sample": 90, "continue_sample": 90, "save_sample": 90, "get_params": 60, "set_params": 300,
+               "list_items": 30, "balance": 60}
 
 
 class BridgeLink:

@@ -19,9 +19,17 @@ namespace Instron.Bluehill.API.BluehillAPI.Enums
     public enum EnumStandardMeasurements { NonStandard, Displacement, Force, Strain2, Strain1, Time, AxialStrain,
         AxialDisplacement, Stress }
     public enum EnumResultsAndStatisticsTable { ResultsOnly, StatisticsOnly, ResultsAndStatistics }
-    public enum EnumParamsString { SpecimenLabel, SpecimenNote1 }
+    public enum EnumParamsString { SpecimenLabel, SpecimenNote1, SpecimenNote2, SpecimenNote3, SampleTextInput1,
+        SpecimenTextInput1 }
     public enum EnumParamsBool { SpecimenExcludedState }
-    public enum EnumAPIErrors { NoError, SampleNotOpen, UnknownError }
+    public enum EnumParamsDimension { SpecimenWidth, SpecimenThickness, SpecimenLength, SpecimenTestRate1,
+        TemperatureSetPoint1, GripTestPressure }
+    public enum EnumParamsList { SpecimenChoiceInput1, SpecimenGeometry, SpecimenSpanRatio, SpecimenFixtureType }
+    public enum EnumAPIErrors { NoError, SampleNotOpen, MethodNotOpen, SampleNotClosed, MethodNotClosed,
+        ParameterIsReadOnly, SpecimenDoesNotExist, ChannelDoesNotExist, MethodDoesNotExist, SampleDoesNotExist,
+        TestIsRunning, TestIsNotRunning, CrossheadNotMoving, InsufficientPrivileges, IncorrectValueType, FileNotFound,
+        ChannelIsNotValid, MaxSpecimensExceeded, ParameterDoesNotExist, OptionNotAvailable, BluehillNotRunning,
+        UnknownError }
 }
 
 namespace Instron.Bluehill.API.BluehillAPI.Helpers
@@ -43,6 +51,12 @@ namespace Instron.Bluehill.API.BluehillAPI.Helpers
         public EnumUnits CurrentUnit { get; set; }
         public int ChannelID { get; set; }
         public EnumStandardMeasurements MeasurementType { get; set; }
+    }
+
+    public class ParameterListItemInfo
+    {
+        public int Index { get; set; }
+        public string DisplayName { get; set; }
     }
 
     public class APIConnectionHelper      // the installed one has Dispose but is not IDisposable (DEVELOPMENT.md)
@@ -84,5 +98,18 @@ namespace Instron.Bluehill.API.BluehillAPI.Interfaces
         Task<object[][]> GetResultsAndStatisticsTableData(int tableNumber, EnumResultsAndStatisticsTable tableType);
         Task<object[][]> GetUnformattedResultsAndStatisticsTableData(int tableNumber,
                                                                      EnumResultsAndStatisticsTable tableType);
+        Task<EnumAPIErrors> CreateSample(string methodFile);
+        Task<EnumAPIErrors> ContinueSample(string sampleFile);
+        Task<EnumAPIErrors> SaveSample(string filePath);
+        Task<EnumAPIErrors> WaitForBluehillState(EnumBluehillState desiredState, int timeOutInSeconds);
+        Task<EnumAPIErrors> BalanceMeasurement(string measurementName);
+        double GetParameterDimension(EnumParamsDimension parameterID, int specimenIndex, EnumUnits units);
+        Task<EnumAPIErrors> SetParameterDimension(EnumParamsDimension parameterID, int specimenIndex, EnumUnits units,
+                                                  double value);
+        Task<EnumAPIErrors> SetParameterString(EnumParamsString parameterID, int specimenIndex, string value);
+        Task<EnumAPIErrors> SetParameterBool(EnumParamsBool parameterID, int specimenIndex, bool value);
+        Task<EnumAPIErrors> SetParameterListSelectedValue(EnumParamsList parameterID, int specimenIndex, int value);
+        ParameterListItemInfo GetParameterListSelectedItem(EnumParamsList parameterID, int specimenIndex);
+        List<ParameterListItemInfo> GetParameterListItems(EnumParamsList parameterID);
     }
 }

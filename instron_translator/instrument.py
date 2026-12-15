@@ -10,8 +10,9 @@ bridge stops); `connect()`, what the CLI, the MCP server and the runner use: the
 (bluehill.BridgeLink). A bridge verb never calls `connect()`: that would be the bridge calling itself. In sim mode both
 are the Instron over `SimBluehill` (any computer, no bridge).
 
-This version reads only (planning.md 2): live readings, and the results of the sample the operator has open in
-Bluehill. Nothing moves; tests, samples and Bluehill's dialogs stay with the operator, in Bluehill.
+What it does (planning.md 7): live readings, the results of the open sample, a sample opened from a method or a saved
+one continued, a sample's and its specimens' settings (each read back), a save, a channel balanced. Nothing moves:
+every test and Bluehill's dialogs stay with the operator, at the frame and in Bluehill.
 """
 from __future__ import annotations
 
@@ -34,7 +35,11 @@ class NotPossible(Exception):
 
 # Bluehill's own refusals that say what to do (the study cannot run now) rather than that the link failed
 STATE_CODES = {"SampleNotOpen", "TestIsRunning", "ChannelDoesNotExist", "ChannelIsNotValid", "SpecimenDoesNotExist",
-               "BluehillLocked", "NoUser"}
+               "BluehillLocked", "NoUser",
+               # what Bluehill refuses of a load, a setting or a save (its EnumAPIErrors; instront's FileExists)
+               "SampleNotClosed", "MethodNotOpen", "MethodNotClosed", "MethodDoesNotExist", "SampleDoesNotExist",
+               "FileNotFound", "FileExists", "ParameterIsReadOnly", "ParameterDoesNotExist", "IncorrectValueType",
+               "OptionNotAvailable", "InsufficientPrivileges", "MaxSpecimensExceeded", "UnknownUnit"}
 WHICH = {"results": "ResultsOnly", "statistics": "StatisticsOnly", "both": "ResultsAndStatistics"}
 READINGS_KEPT = 600                     # a long read keeps this many readings (evenly spaced); the stats use them all
 
@@ -160,12 +165,51 @@ class Instron:
                 "which": which, "columns": head, "formatted": fmt, "values": r.get("values") or [],
                 "specimens": r.get("specimens") or []}
 
+    # ---- what changes Bluehill (planning.md 7): nothing here moves the frame; each answers what Bluehill says after it
+
+    def load(self, path, sample: bool = False) -> dict:
+        """A new sample from the method at `path` (Bluehill's CreateSample), or the saved sample continued
+        (ContinueSample); Bluehill's state after it (ReadyToStartTest: ready for the operator's test)."""
+        r = self._call("continue_sample" if sample else "create_sample", {"path": str(path), "wait_s": 20},
+                       timeout_s=80)
+        return {"bluehill_state": r.get("state"), "ready_to_test": r.get("ready_to_test"), "tested": r.get("tested")}
+
+    def set_params(self, specimen: int, items: list[dict]) -> list[dict]:
+        """Each {type, id, value, unit} set in Bluehill for `specimen` (0: the sample's and the default specimen's),
+        in order, each read back. The first Bluehill refuses ends it: NotPossible, saying which were set before it."""
+        r = self._call("set_params", {"params": [{**i, "specimen": int(specimen)} for i in items]},
+                       timeout_s=10 + 5 * len(items))
+        done = r.get("params") or []
+        if r.get("failed"):
+            f = r["failed"]
+            before = ", ".join(f"{d.get('id')} = {d.get('value')}" for d in done) or "none"
+            raise NotPossible(f"{f.get('id')}: {f.get('error')} (set before it, and read back: {before}; the ones "
+                              "after it not touched)")
+        return done
+
+    def choices(self, param: str) -> list[dict]:
+        """A choice parameter's choices in the open sample: [{index, choice}]."""
+        return self._call("list_items", {"id": param}, timeout_s=20)
+
+    def save(self, path) -> dict:
+        """The open sample saved at `path` (Bluehill's SaveSample); never over a file."""
+        r = self._call("save_sample", {"path": str(path)}, timeout_s=80)
+        return {"saved": bool(r.get("saved")), "bluehill_state": r.get("state")}
+
+    def balance(self, channel: str) -> dict:
+        """Bluehill's balance of `channel` (its reading set to zero), and the channel read after it."""
+        r = self._call("balance", {"measurement": channel}, timeout_s=50)
+        after = self._call("read", {"channels": [channel]}, timeout_s=20)
+        v = next(iter(after.get("values") or []), {})
+        return {"bluehill_state": r.get("state"), "after": {"value": v.get("value"), "unit": v.get("unit")}}
+
     def stop_now(self) -> None:
-        """Nothing of instront's moves in this version: STOP ends a read between two readings."""
+        """Nothing of instront's moves: STOP ends a read between two readings, and a request between two studies."""
 
     def restore(self, before: dict) -> dict:
-        """Nothing to put back: this version changes nothing in Bluehill."""
-        return {"changed": "nothing (read only)"}
+        """Nothing is put back: a loaded sample, the settings and a save are what the request was for (the runner's
+        left_changed then lists what differs in Bluehill, the request's own changes among them)."""
+        return {"changed": "nothing put back: what instront set in Bluehill stays (left_changed lists what differs)"}
 
 
 _HELPER = None                          # the helper local() keeps: Bluehill's one API connection

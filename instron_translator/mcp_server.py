@@ -22,9 +22,13 @@ except ImportError:  # 1.x
     from mcp.server.fastmcp.exceptions import ToolError
 
 INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50 universal testing frame, 50 kN), driven by
-Bluehill Universal at its PC. This version reads only: live readings of Bluehill's channels (force, displacement,
-strain, time) and the results tables of the sample the operator has open in Bluehill. It starts no test, moves nothing,
-opens no sample and answers none of Bluehill's dialogs: those stay with the person at the frame, in Bluehill.
+Bluehill Universal at its PC. It reads Bluehill's channels (force, displacement, strain, time) and the results tables
+of the open sample; lists the methods and saved samples it may use and describes each in Bluehill's own words; has
+Bluehill open a new sample from a method, or continue a saved one; sets a sample's or specimen's settings (sizes,
+label, notes, inputs; test rates, hold values, temperatures and grip pressure with a person's go-ahead at the PC),
+each read back; saves the open sample; balances a channel (with the go-ahead). It starts no test and moves nothing:
+the operator runs every test at the frame and answers Bluehill's dialogs. Methods stay Bluehill's: instront never
+writes or edits one, and loads only those in the folders an administrator allowed.
 
 Only these tools reach the instrument. Never use scripts, shell commands, UI automation, Bluehill's API or its files
 yourself: they bypass instront's checks and the operator. If no tool does it, say so; do not look for a way.
@@ -33,7 +37,10 @@ Workflow: study_format once; instrument (Bluehill's state, whether a sample is o
 report its warnings, such as a dialog waiting in Bluehill); write {name: study}; validate_studies and fix every error
 (each says the fix); run_studies with order (the names in the order they run: they may reach instront sorted
 alphabetically); study_status(request, wait_s=40) until it ends. A study Bluehill's state does not allow now (no
-sample open, a test running) ends incomplete with not_possible: tell the person what to do in Bluehill.
+sample open, a test running, a sample already open for a load, a setting the method does not use) ends incomplete with
+not_possible: tell the person what it says. To prepare a test: methods (match words from the person's request; then
+methods with method for the one chosen); load it; specimen with the sizes and labels the person gives; save when they
+ask. Choose a method only from what methods returned, and say which one before loading it.
 
 Reporting: what the tools returned, and nothing presented as more than that.
 - Values in the unit Bluehill shows (returned with each value, e.g. KiloNewtons), as on Bluehill's screen; a
@@ -45,8 +52,11 @@ Reporting: what the tools returned, and nothing presented as more than that.
 - What to do in Bluehill: only what instront's answers say (a not_possible's text, a warning). Bluehill's menus, the
   method's procedure (balancing, zeroing, mounting) and its settings are not known to instront: anything you add is
   your suggestion, said as such, never as an instruction.
-- left_changed in a result: what differs in Bluehill from before the request (instront changes nothing: the operator
-  did, during the request): tell the person, word for word.
+- A setting's read_back: the value Bluehill holds after it was set, in the unit given. Report it, not the value sent.
+- left_changed in a result: what differs in Bluehill from before the request. The request's own changes are among
+  them (a sample opened by load); anything else the operator did during the request: tell the person, word for word.
+- A method's description, rates and results columns: Bluehill's summary in the method's file, as returned; never
+  invent what a method does beyond it.
 - compacted in an answer: those lists are evenly spaced items of longer ones (shown of how many, the first and the
   last among them; a read's count is readings_total, and the statistics in channels use every reading), the full
   data in the request's results on the instrument PC: never present them as every value, nor compute a result from
@@ -116,8 +126,8 @@ def validate_studies(studies: dict, order: list[str] | None = None) -> dict:
 @tool
 def instrument() -> dict:
     """The instrument now, read only: whether Bluehill can be reached, its state, whether a sample is open (and how
-    many specimens are tested), each channel's value and unit, Bluehill's recent dialogs, and the request that holds
-    it."""
+    many specimens are tested), each channel's value and unit, a dialog Bluehill shows now and its recent ones, and
+    the request that holds it."""
     return api.instrument()
 
 
@@ -147,7 +157,8 @@ def confirm(request: str, answer: str, question_id: str = "") -> dict:
 
 @tool
 def cancel(request: str) -> dict:
-    """STOP a request: it stops at once, puts the set-up back and keeps what is done. No question first."""
+    """STOP a request: it stops at once and keeps what is done (what instront set in Bluehill stays). No question
+    first."""
     return api.cancel(request, by="the chat (cancel)")
 
 

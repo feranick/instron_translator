@@ -146,7 +146,7 @@ def test_the_helper_compiles_and_answers(tmp_path):
     h = HelperProcess(run)
     try:
         hello = h.call("hello", timeout_s=30)
-        assert hello["helper"] == "3" and hello["bluehill_pids"] == [] and not hello["connected"]
+        assert hello["helper"] == "4" and hello["bluehill_pids"] == [] and not hello["connected"]
         assert "Newtons" in h.call("units")
         with pytest.raises(BluehillError) as e:
             h.call("status")

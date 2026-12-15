@@ -48,7 +48,70 @@ def _diagnostics(inst, study, stopped) -> dict:
     return {"snapshot": inst.snapshot(), "dialogs": inst.dialogs()}
 
 
-KIND_RUNNERS = {"read": _read, "results": _results, "diagnostics": _diagnostics}    # one function per kind (studies.KINDS)
+# ---- Bluehill's files and settings (planning.md 7): methods.py says which files instront may use
+LAST = "bluehill_last.json"                 # what instront last loaded: save's extension when the study gives none
+
+
+def _files(fn):
+    """A methods.Refused (a file instront may not use, or that is not there) ends the study as not_possible."""
+    from . import methods
+    from .instrument import NotPossible
+    try:
+        return fn(methods, profile.load())
+    except methods.Refused as ex:
+        raise NotPossible(str(ex)) from ex
+
+
+def _methods(inst, study, stopped) -> dict:
+    if study.get("method"):
+        return _files(lambda M, prof: M.describe(M.allowed(study["method"], prof), study["method"]))
+    return _files(lambda M, prof: M.listing(prof, study.get("match"), "methods"))
+
+
+def _samples(inst, study, stopped) -> dict:
+    return _files(lambda M, prof: M.listing(prof, study.get("match"), "samples"))
+
+
+def _load(inst, study, stopped) -> dict:
+    from lab_translator import store
+    rel = study.get("method") or study.get("sample")
+    path = _files(lambda M, prof: M.allowed(rel, prof, "sample" if study.get("sample") else "method"))
+    from . import methods
+    out = {"loaded": rel, **inst.load(path, sample=bool(study.get("sample")))}
+    store.write_json(config.home() / LAST, {"file": rel, "type": methods.file_type(rel), "at": time.time()})
+    return out
+
+
+def _settings(inst, study, stopped) -> dict:
+    sp = int(study.get("specimen", 0))
+    if study.get("choices"):
+        return {"parameter": study["choices"], "specimen": sp, "choices": inst.choices(study["choices"])}
+    items = [{"type": S.PARAM_TYPES[p], "id": p, **({"value": v["value"], "unit": v["unit"]} if isinstance(v, dict)
+                                                       else {"value": v})} for p, v in study["set"].items()]
+    return {"specimen": sp, "read_back": inst.set_params(sp, items)}
+
+
+def _save(inst, study, stopped) -> dict:
+    from lab_translator import store
+    from .instrument import NotPossible
+    t = study.get("type") or (store.read_json(config.home() / LAST) or {}).get("type")
+    if not t:
+        raise NotPossible("the sample's test type is not known (instront did not load it): give type, as in its "
+                          "extension (tens, comp, flex...)")
+    path = _files(lambda M, prof: M.save_path(prof, study["name"], t))
+    path.parent.mkdir(parents=True, exist_ok=True)           # the save_to folder, the first time
+    prof = profile.load()
+    rel = f"{prof['bluehill']['save_to'].rstrip('/')}/{path.name}"
+    return {"sample": rel, **inst.save(path)}
+
+
+def _balance(inst, study, stopped) -> dict:
+    return {"channel": study["channel"], **inst.balance(study["channel"])}
+
+
+KIND_RUNNERS = {"read": _read, "results": _results, "diagnostics": _diagnostics,    # one function per kind
+                "methods": _methods, "samples": _samples, "load": _load, "specimen": _settings,
+                "test_settings": _settings, "save": _save, "balance": _balance}
 
 
 def _heartbeat(f: Path, done: threading.Event) -> None:

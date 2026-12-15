@@ -2,7 +2,7 @@
 
   instront status | settings                  instront's version, settings, profile, facility mode
   instront format                             the study format and this account's limits
-  instront instrument                         the instrument now (read only)
+  instront instrument                         the instrument now (nothing changed)
   instront validate FILE                      check a request ({name: study} in a JSON file)
   instront run FILE [--wait S]                start it; instront study-status ID [--wait S] follows it
   instront confirm ID yes|no [--question Q]   the go-ahead, answered at the PC

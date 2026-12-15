@@ -16,7 +16,9 @@ Bluehill's state, the request and STOP, and ending the session ends it.
 Verbs: `ping` (a round trip, nothing touched), `snapshot` (labt's: everything Bluehill shows, for `instront probe`),
 and Bluehill's ops (`hello`, `status`, `read`, `results`, `units`), each passed to the helper that `instrument.local()`
 keeps (or to SimBluehill in sim mode): Bluehill's answer with `ok` and `reachable` (a list: in `result`); a failure is
-an answer ({ok: false, error, code}: Bluehill's own words), never a crash of the bridge. All tier 0: nothing here sets or moves. labt's watcher asks Bluehill's status every WATCH_S while
+an answer ({ok: false, error, code}: Bluehill's own words), never a crash of the bridge. Reads are tier 0; what
+changes Bluehill (CHANGES: a sample loaded or saved, a setting, a balance) is tier 1, which labt's bridge refuses while
+Bluehill shows a dialog (a command could go into it); nothing here moves the frame (tier 2). labt's watcher asks Bluehill's status every WATCH_S while
 no verb runs (`watch`), so the heartbeat and the session window show Bluehill's state, the sample, force and
 displacement, and a dialog it reported, without the window ever calling Bluehill (labt's sessionui); `read` and
 `status` publish what they read, so the window stays live during a request. When the bridge stops, the helper is
@@ -35,6 +37,9 @@ START_HINT = ("open the session window at the PC, in the account where Bluehill 
               "instront session), or from SSH with `instront bridge start` while that account is logged on")
 WATCH_S = 5.0                       # Bluehill's status, while the bridge is idle
 SHOWN = ("Force", "Displacement")   # the channels the heartbeat (and the session window) carries
+
+
+CHANGES = ("create_sample", "continue_sample", "save_sample", "set_params", "balance")    # tier 1: Bluehill changed
 
 
 def link(sim: bool | None = None):
@@ -102,7 +107,8 @@ def verbs(lk=None, shown: dict | None = None) -> dict:
 
     out = {"ping": bridge.Verb(ping, 5, tier=0, doc="a round trip: nothing touched"),
            "snapshot": bridge.Verb(snapshot, 60, tier=0, doc="everything Bluehill shows, and its dialogs")}
-    out.update({name: bridge.Verb(op(name), ALLOWANCE_S[name], tier=0, doc=f"Bluehill: {name}") for name in OPS})
+    out.update({name: bridge.Verb(op(name), ALLOWANCE_S[name], tier=1 if name in CHANGES else 0,
+                                  doc=f"Bluehill: {name}") for name in OPS})
     return out
 
 

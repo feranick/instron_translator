@@ -7,9 +7,12 @@ account's limits, usage, sessions paired from the user's own computer, the admin
 
 The Instron is a 68TM-50 universal testing frame (50 kN), driven by Bluehill Universal on its PC. instront reaches
 Bluehill through Bluehill's own API: a small C# helper built at the PC, in Bluehill's desktop session, behind labt's
-bridge (planning.md 1.3). **Today it reads only**: live readings of Bluehill's channels (force, displacement, strain,
-time) and the results tables of the sample the operator has open in Bluehill. It does not start tests, move the
-crosshead, open samples or answer Bluehill's dialogs: those stay with the operator, in Bluehill (planning.md 2).
+bridge (planning.md 1.3). It reads Bluehill's channels (force, displacement, strain, time) and the results tables of
+the open sample; lists Bluehill's methods and saved samples and describes them in Bluehill's own words; opens a new
+sample from a method or continues a saved one; sets a sample's and its specimens' settings (test rates, temperatures
+and grip pressure with a person's go-ahead), each read back; saves the sample; balances a channel (planning.md 7). It
+moves nothing: the operator runs every test at the frame and answers Bluehill's dialogs. Methods stay Bluehill's
+files, in the folders an administrator allows (the profile's `bluehill`).
 
 At the PC: the setup (INSTALL.md) builds the Bluehill helper; then **Start > instront > instront session** in the
 account where Bluehill runs: the session window, which runs the bridge to Bluehill and shows Bluehill's state, force

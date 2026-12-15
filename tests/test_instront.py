@@ -4,6 +4,8 @@ values during a read, the one helper that holds Bluehill's connection, and resul
 labt's `copier update` never touches this file."""
 from pathlib import Path
 
+import pytest
+
 from lab_translator import sessionui
 from lab_translator.lock import InstrumentLock
 
@@ -42,7 +44,7 @@ def test_a_read_reports_each_channel_with_its_unit():
     assert some["readings_total"] == 3 and set(some["channels"]) == {"Force", "Displacement"}
     f = some["channels"]["Force"]
     assert f["unit"] == "KiloNewtons" and f["n"] == 3 and f["min"] <= f["mean"] <= f["max"]
-    assert st["restored"] == {"changed": "nothing (read only)"}
+    assert st["restored"]["changed"].startswith("nothing put back")
     assert InstrumentLock(config.lock_path()).holder() is None
 
 
@@ -107,7 +109,7 @@ def test_stop_before_the_first_study_still_says_each_study_s_fate(monkeypatch):
 
 
 def test_the_panel_shows_the_request_and_its_stop():
-    """No kind needs the go-ahead yet (studies.GO_AHEAD_KINDS): the panel shows the request and STOP."""
+    """The panel shows a read request and its STOP."""
     from instron_translator import bluehill
     p = session.Panel()
     v = p.view()
@@ -280,3 +282,144 @@ def test_the_window_shows_bluehill_from_the_watcher():
         assert rows["Force"].endswith("KiloNewtons") and rows["Displacement"].endswith("Millimeters")
     finally:
         h.end_when_free()
+
+
+# ---- Bluehill's files and settings (planning.md 7): a small Bluehill folder, as at the PC
+
+def _method(path, preview):
+    """A method file as Bluehill writes it: UTF-16 XML, its summary in Preview (Name, Value pairs)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pairs = "".join(f"<Name>{k}</Name><Value>{v}</Value>" for k, v in preview.items())
+    path.write_text(f'<?xml version="1.0" encoding="UTF-16"?><sample xmlns="urn:BlueSchema" version="4.0">'
+                    f'<Preview>{pairs}</Preview><Header/><Method/></sample>', encoding="utf-16")
+
+
+@pytest.fixture()
+def bluehill_folder(tmp_path, monkeypatch):
+    root = tmp_path / "Bluehill Universal"
+    _method(root / "Templates" / "Instron Examples" / "Compression Example.im_comp",
+            {"Compression method": "", "Method description": "This is an EXAMPLE COMPRESSION test method.",
+             "Ramp rates": "Rate 1: 12.7 mm/min", "Results Table 1": "Column 1: Specimen label\nColumn 2: Maximum Force",
+             "Saved with version": "4.01.21200", "image_PromptedTest.gif": "Prompted Test"})
+    _method(root / "Templates" / "PLA tensile.im_tens", {"Method description": "PLA dog bones",
+                                                        "Ramp rates": "Rate 1: 5 mm/min", "Saved with version": "4.43"})
+    _method(root / "Templates" / "Service" / "Verification - Force Compression.im_ccyclic",
+            {"Method description": "force verification"})
+    _method(root / "Output" / "old PLA.is_tens", {"Saved by": "the operator"})
+    (root / "Templates" / "notes.txt").write_text("not a method")
+    monkeypatch.setenv("INSTRONT_BLUEHILL_ROOT", str(root))
+    bluehill.sim_set(state="BluehillHome")
+    return root
+
+
+def test_methods_lists_what_instront_may_load_in_bluehill_s_words(bluehill_folder):
+    st = run({"all": {"kind": "methods"}, "comp": {"kind": "methods", "match": "compression example"},
+              "one": {"kind": "methods", "method": "Templates/Instron Examples/Compression Example.im_comp"},
+              "svc": {"kind": "methods", "method": "Templates/Service/Verification - Force Compression.im_ccyclic"},
+              "out": {"kind": "methods", "method": "../secret.im_tens"}})
+    listed = [m["method"] for m in st["results"]["all"]["methods"]]
+    assert listed == ["Templates/Instron Examples/Compression Example.im_comp", "Templates/PLA tensile.im_tens"]
+    assert st["results"]["all"]["never"] == ["Templates/Service"]                      # never the verification methods
+    assert [m["method"] for m in st["results"]["comp"]["methods"]] == listed[:1]
+    one = st["results"]["one"]
+    assert one["test"] == "compression" and one["ramp_rates"] == ["Rate 1: 12.7 mm/min"]
+    assert one["description"] == "This is an EXAMPLE COMPRESSION test method."
+    assert one["results_table_1"] == ["Column 1: Specimen label", "Column 2: Maximum Force"]
+    assert "image_PromptedTest.gif" not in one["bluehill_summary"]
+    assert "never uses" in st["results"]["svc"]["not_possible"]
+    assert "inside Bluehill's folder" in st["results"]["out"]["not_possible"]
+
+
+def test_samples_lists_the_saved_ones(bluehill_folder):
+    st = run({"s": {"kind": "samples", "match": "pla"}})
+    assert [s["sample"] for s in st["results"]["s"]["samples"]] == ["Output/old PLA.is_tens"]
+    assert st["results"]["s"]["samples"][0]["test"] == "tension"
+
+
+def test_load_opens_a_sample_from_a_method_only_when_none_is_open(bluehill_folder):
+    m = "Templates/Instron Examples/Compression Example.im_comp"
+    bluehill.sim_set(state="ReadyToStartTest")                          # a sample open: the operator's
+    st = run({"l": {"kind": "load", "method": m}})
+    assert "saves or closes it in Bluehill first" in st["results"]["l"]["not_possible"]
+    bluehill.sim_set(state="BluehillHome")
+    st = run({"l": {"kind": "load", "method": m}})
+    assert st["state"] == "finished" and st["results"]["l"]["bluehill_state"] == "ReadyToStartTest"
+    assert st["results"]["l"]["loaded"] == m and st["results"]["l"]["ready_to_test"]
+    assert st["left_changed"]["state"] == ["BluehillHome", "ReadyToStartTest"]       # the request's own change, said
+    assert st["restored"]["changed"].startswith("nothing put back")
+    bluehill.sim_set(state="BluehillHome")
+    st = run({"c": {"kind": "load", "sample": "Output/old PLA.is_tens"}})
+    assert st["results"]["c"]["tested"] == 3
+    st = run({"x": {"kind": "load", "method": "Templates/nothing here.im_tens"}})
+    assert "no method" in st["results"]["x"]["not_possible"]
+
+
+def test_specimen_settings_are_read_back(bluehill_folder):
+    bluehill.sim_set(state="ReadyToStartTest", specimens=[])
+    st = run({"s": {"kind": "specimen", "specimen": 1, "set": {
+        "SpecimenWidth": {"value": 0.5, "unit": "Inches"}, "SpecimenLabel": "A1", "SpecimenGeometry": 1,
+        "SpecimenExcludedState": False}}, "c": {"kind": "specimen", "choices": "SpecimenGeometry"}},
+        timeout=30)
+    back = {d["id"]: d for d in st["results"]["s"]["read_back"]}
+    assert back["SpecimenWidth"]["value"] == 0.5 and back["SpecimenWidth"]["unit"] == "Inches"
+    assert back["SpecimenLabel"]["value"] == "A1" and back["SpecimenGeometry"]["choice"] == "Circular"
+    assert st["results"]["c"]["choices"][0] == {"index": 0, "choice": "Rectangular"}
+    st = run({"r": {"kind": "specimen", "set": {"SpecimenLabel": "B", "SpecimenCalculatedArea": {"value": 1, "unit":
+                                                                                                  "Millimeters"}}}})
+    said = st["results"]["r"]["not_possible"]
+    assert "ParameterIsReadOnly" in said and "SpecimenLabel = B" in said and "not touched" in said
+    v = api.validate_request({"t": {"kind": "specimen", "set": {"SpecimenTestRate1": {"value": 5, "unit": "x"}}}})
+    assert not v["ok"] and "a test_settings setting" in v["studies"]["t"]["errors"][0]
+    bluehill.sim_set(state="BluehillHome")
+    assert "shows no sample" in run({"n": {"kind": "specimen", "set": {"SpecimenLabel": "x"}}})["results"]["n"][
+        "not_possible"]
+
+
+def test_test_settings_wait_for_the_person_s_go_ahead(bluehill_folder):
+    bluehill.sim_set(state="ReadyToStartTest")
+    study = {"kind": "test_settings", "set": {"SpecimenTestRate1": {"value": 5, "unit": "MillimetersPerMinute"}}}
+    r = api.run_studies({"rate": study}, wait_s=0, inline=True)
+    q = until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
+    assert "SpecimenTestRate1 = 5 MillimetersPerMinute" in q["question"] and "Nothing moves" in q["question"]
+    assert cli.main(["confirm", r["request"], "yes"]) == 0
+    st = until(ended(r["request"]))
+    assert st["state"] == "finished" and st["results"]["rate"]["read_back"][0]["value"] == 5
+    r = api.run_studies({"rate": study}, wait_s=0, inline=True)
+    until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
+    assert cli.main(["confirm", r["request"], "no"]) == 0
+    assert until(ended(r["request"]))["results"]["rate"]["skipped"] == "the person said no"
+
+
+def test_save_puts_the_sample_in_save_to_never_over_a_file(bluehill_folder):
+    run({"l": {"kind": "load", "method": "Templates/PLA tensile.im_tens"}})
+    st = run({"s": {"kind": "save", "name": "PLA 2026-12-15"}})
+    assert st["results"]["s"]["sample"] == "Output/instront/PLA 2026-12-15.is_tens" and st["results"]["s"]["saved"]
+    assert (bluehill_folder / "Output" / "instront" / "PLA 2026-12-15.is_tens").is_file()
+    st = run({"s": {"kind": "save", "name": "PLA 2026-12-15"}})
+    assert "never saves over a file" in st["results"]["s"]["not_possible"]
+    st = run({"s": {"kind": "save", "name": "a/b"}})
+    assert "without folders" in st["results"]["s"]["not_possible"]
+    assert run({"s": {"kind": "samples", "match": "2026-12-15"}})["results"]["s"]["matched"] == 1
+
+
+def test_balance_waits_for_the_go_ahead_and_reads_the_channel_after(bluehill_folder):
+    bluehill.sim_set(force_kN=0.25)
+    r = api.run_studies({"b": {"kind": "balance", "channel": "Force"}}, wait_s=0, inline=True)
+    q = until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
+    assert "balance Force" in q["question"]
+    assert cli.main(["confirm", r["request"], "yes"]) == 0
+    st = until(ended(r["request"]))
+    after = st["results"]["b"]["after"]
+    assert after["unit"] == "KiloNewtons" and abs(after["value"]) < 0.02
+
+
+def test_a_facility_user_gets_the_read_only_kinds_until_an_admin_allows_more(env, monkeypatch):
+    from instron_translator.facility import FAC
+    FAC.init()
+    FAC.clear_cache()
+    monkeypatch.setenv("INSTRONT_ACCESS", "user")
+    FAC.clear_cache()
+    kinds = set(api.study_format()["format"]["kinds"])
+    assert kinds == {"read", "results", "methods", "samples"}
+    r = api.validate_request({"l": {"kind": "load", "method": "Templates/PLA tensile.im_tens"}})
+    assert not r["ok"]

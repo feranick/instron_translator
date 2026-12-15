@@ -13,12 +13,21 @@ from lab_translator import store
 from . import config
 
 # The instrument's own limits and choices. Each limit here that labt's facility policy may lower is a Limit in
-# facility.py (its key, label, unit and this path in the profile). This version reads only: the frame's own limits
-# (force, travel, rate) join here with the first kind that moves it (planning.md 2).
+# facility.py (its key, label, unit and this path in the profile). instront moves nothing: the operator runs the frame
+# (planning.md 7); test rates, temperatures and grip pressure set from a chat need a person's go-ahead at the PC.
+# `bluehill`: Bluehill's folder at the PC and which of its subfolders instront may use (methods.py; paths relative to
+# root, / or \). An administrator narrows `methods` to a curated folder, for example ["Templates/instront"].
 DEFAULTS = {
     "reviewed": False,                   # a person checked these values against the instrument
     "limits": {
         "study_minutes_max": 10.0,       # the longest study (a `read` that lasts)
+    },
+    "bluehill": {
+        "root": r"C:\Users\Public\Documents\Instron\Bluehill Universal",
+        "methods": ["Templates"],            # the methods a chat may list and load
+        "samples": ["Output"],               # the saved samples a chat may list and continue
+        "never": ["Templates/Service"],      # never listed nor used: the calibration-verification methods
+        "save_to": "Output/instront",        # where `save` puts a sample (never over a file)
     },
     "operator": {
         "chat_answers": False,           # the go-ahead may be answered in the chat (confirm): a person turns it on

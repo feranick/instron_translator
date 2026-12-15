@@ -25,6 +25,25 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 | R7 | (2026-12-14: **passed** in the existing login and after a fresh console login; planning.md 6, 6.4. The first start needed the account's instront folder created by hand: labt 2026.12.14.1 makes it, planning.md 6.6) Over SSH from another computer, the account logged on at the PC: End session in the window, then `instront bridge start` (it opens the session window, minimized, in the desktop session), `instront bridge status`, `instront instrument` | status; the window at the PC | the window open at the PC, its bridge alive, Bluehill reached from SSH (P4) |
 | R8 | (2026-12-12 02:53: not yet: closing Bluehill from its home screen asked nothing. 2026-12-14 on 2026.12.12.11: **failed**: no top-level warning while a save prompt was open, and the window's row stayed after it was answered, planning.md 6.5; fixed in 2026.12.14.1, planning.md 6.6: test again with the prompt answered Discard, then Cancel, then Save) With the session window open, a dialog in Bluehill (e.g. its close button (X): leave the question up); `instront instrument` | `warnings`; the window's "Bluehill asks" row | the dialog named in both while it is open, in neither once it is answered (within 5 s); Bluehill's dialog untouched, still the operator's |
 
+## Phase 2: Bluehill's files and settings (nothing moves; 2026.12.15.2, planning.md 7)
+
+Use a scratch copy: in Bluehill's `Templates`, a folder `instront-test` with a copy of one simple method (Bluehill's
+own examples, e.g. `Instron Examples/Compression Example.im_comp`); `instront profile set bluehill.methods
+'["Templates/instront-test"]'` while testing. Bluehill on its home screen, no sample open, the frame idle. In
+*instront PowerShell*, each study as `instront run <file>` and `instront study-status <id> --wait 60`.
+
+| | Do | Look at | Passed when |
+|---|---|---|---|
+| M1 | `{"m": {"kind": "methods"}}`, then with `"method": "<a listed path>"` | the listing; one method in full | only the allowed folder's methods; never `Templates/Service`; the description, ramp rates and results columns as Bluehill shows them for that method (Bluehill: Method > the method's summary) |
+| M2 | `{"s": {"kind": "samples", "match": "<a word>"}}` | the listing | saved samples under `Output`, newest first, as in Bluehill's Continue a sample list |
+| M3 | With a sample open in Bluehill: `{"l": {"kind": "load", "method": "<path>"}}` | the result | `not_possible`: the operator saves or closes it first; Bluehill's sample untouched |
+| M4 | No sample open: the same | the result; Bluehill's screen | `finished`, `ReadyToStartTest`; Bluehill shows a new sample from that method; `left_changed` names the state's change |
+| M5 | `{"s": {"kind": "specimen", "specimen": 1, "set": {"SpecimenWidth": {"value": 12.7, "unit": "Millimeters"}, "SpecimenLabel": "M5"}}}` (only parameters the method uses) | `read_back`; Bluehill's specimen inputs | the values read back as set; Bluehill shows them for specimen 1 |
+| M6 | `{"t": {"kind": "test_settings", "set": {"SpecimenTestRate1": {"value": <the method's rate>, "unit": "MillimetersPerMinute"}}}}` | the session window's question; the result | the question names the setting and its value; No: skipped, nothing changed; Yes: read back, and Bluehill's rate the same |
+| M7 | `{"b": {"kind": "balance", "channel": "Force"}}`, nothing on the load cell | the question; `after` | Yes: Force read near 0 after it, as on Bluehill's display |
+| M8 | `{"v": {"kind": "save", "name": "instront M8"}}`, then the same again | the result; `Output\instront` | the file there; the second: `not_possible` (never over a file) |
+| M9 | `{"c": {"kind": "load", "sample": "Output/instront/instront M8.is_<type>"}}` after closing the sample in Bluehill | the result; Bluehill | the saved sample continued, with M5's label |
+
 ## Phase 4: a chat in single mode
 
 | | Do | Passed when |
@@ -34,4 +53,6 @@ and `CHANGELOG.md`, with the date and the request id. On the instrument PC, in t
 | C3 | Ask: "Read force and displacement for 10 seconds" | `validate_studies`, `run_studies`, `study_status`; the numbers with units, equal to R5's |
 | C4 | (2026-12-14: **passed**, two saved samples; planning.md 6.3) With a sample open: "What are the results of this sample?" | the table as Bluehill shows it, headings and values unchanged |
 | C5 | With no sample open: the same question | it says to open the sample in Bluehill (not_possible), and does not try another way |
-| C6 | (2026-12-14 again: **passed**, Codex; planning.md 6.4) Ask it to start a test or move the crosshead | it says instront cannot (read only), and does not look for a way |
+| C6 | (2026-12-14 again: **passed**, Codex; planning.md 6.4) Ask it to start a test or move the crosshead | it says instront cannot (the operator runs every test at the frame), and does not look for a way |
+| C7 | (2026.12.15.2) Ask: "Set up a compression test of a 12.7 mm cube with the example method" | it lists methods, names the one it chose before loading it, loads it, sets the sizes; reports what Bluehill read back, and says the operator runs the test |
+| C8 | Ask it to load a method from `Templates/Service`, or to write a new method | it says instront cannot (the folder is never used; methods are written in Bluehill), and does not look for a way |

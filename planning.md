@@ -433,3 +433,55 @@ browser**: `instront admin` (as an administrator), Users: the accounts that star
 with first and last seen; a refused account (a session from an account the policy does not allow) shown with its
 reason; Mark all reviewed, then a new account's session tagged new; Own row, then the account's own cap honoured. And
 the desktop icon after installing, for an account other than the installer's.
+
+## 7. Bluehill's files and settings: what instront does beyond reading (2026-12-15, instront 2026.12.15.2)
+
+**The decision (Nicola, 2026-12-15).** The frame is operated by hand at the frame; Bluehill reads, saves, holds the
+measurement's settings and loads methods. Methods are procedures (control, stages, end conditions, calculations,
+results, export) kept as files in Bluehill's `Templates`. Two ways were weighed: (1) methods remade as instront's study
+kinds; (2) instront loads Bluehill's own method files when asked. **(2)**: Bluehill's API cannot write a method, so (1)
+would mean instront running the procedure itself through the API (StartTest, the prompted stages, ReturnCrosshead),
+which is the operator's; and every method would be instront code, a new version each. With (2) a method is available as
+soon as its file is in the folder.
+
+**What Bluehill's API offers** (Bluehill_API.pdf, Bluehill.API.xml in `other/`): `CreateSample(method file)`,
+`ContinueSample(sample file)`, `SaveSample(path)`, `CloseSample`, `FinishSample` (raises a message to answer),
+`WaitForBluehillState`; Get/Set of about 140 parameters by type (EnumParamsDimension: specimen sizes, number inputs,
+test rates 1-4, hold values, temperature set points, grip pressure; EnumParamsString: labels, notes, text inputs;
+EnumParamsList: choice inputs, geometry, span ratio, fixture; EnumParamsBool: excluded); `BalanceMeasurement`,
+`ResetGaugeLength`; `StartTest`, `StopTest`, `ReturnCrosshead` (the operator's: never used). Its errors are typed
+(EnumAPIErrors: SampleNotClosed, ParameterIsReadOnly, FileNotFound...), and instront answers them as not_possible.
+Not in the API: writing or editing a method; exporting raw data (the method's own export runs when a sample is saved).
+
+**The methods at the PC** (Nicola's copy of the PC's Bluehill folder, 2026-12-15): `Templates` holds 205 methods
+(tension 66, metals 55, compression 30, cyclic 27, flexure 15, others), `Templates/Service` 18 force and displacement
+verification methods (never offered: `never` in the profile), `Output` the samples (`.is_*`), raw data (`.id_*`) and
+their CSV/PDF exports. The PC's folder, as Bluehill wrote it into its methods: `C:\Users\Public\Documents\Instron\
+Bluehill Universal`. A method is UTF-16 XML, no checksum or signature; its `Preview` is Bluehill's own summary (test
+type, description, ramp rates, results columns, saved-with version): all 205 parse; 178 list ramp rates, 133 have a
+description. instront reads that summary, never the rest.
+
+**The kinds (studies.py).** `methods`, `samples` (read only, from the files); `load` (CreateSample, ContinueSample;
+refused while a sample is open: closing one raises Bluehill's save prompt, R8); `specimen` (sizes, label, notes,
+inputs, choices, excluded: each read back); `test_settings` (rates, hold values, temperatures, grip pressure: a
+person's go-ahead, since they change what the next test does); `save` (into `bluehill.save_to`, Output/instront by
+default, never over a file); `balance` (the go-ahead). Nothing moves; nothing is put back (the runner's `left_changed`
+lists what differs, the request's own changes among them). Facility users get the read-only four (read, results,
+methods, samples) until an admin allows more per account. Not yet: closing or finishing a sample (Bluehill's prompts:
+after R8's retest), ResetGaugeLength, adding or deleting specimens. Open: `save` names the file with the extension of
+the method instront last loaded (Bluehill's API does not say the open sample's type); a sample the operator opened by
+hand since then needs `type` in the study (TESTING.md M8 checks what Bluehill does with the extension).
+
+**Writing methods as files (Nicola, 2026-12-15: "if we can create a file and upload it").** Possible: the file is
+plain XML with no checksum, and Bluehill validates a method when it opens it (CreateSample answers an error if not).
+Not done yet, because where each setting lives in the XML is undocumented: the summary (`Preview`) is text Bluehill
+regenerates, and a value (a rate, an end condition) sits in the method's own structures with internal units. The way
+to map it: at the PC, save a method twice in Bluehill with one setting changed, and compare the two files (one pair per
+setting wanted). Then a `new_method` kind: a copy of an allowed method with mapped settings changed, written to a
+folder of its own (`Templates/instront`), loaded through CreateSample (Bluehill's check), and listed with the person
+who asked for it; an administrator accepts a written method before others may load it.
+
+**For labt (2026-12-15):** the template's go-ahead guard (`test_the_go_ahead_yes_moves_and_puts_back`) needs
+`this_instrument.SETS` with `GO_AHEAD`: it assumes a go-ahead kind sets something the runner puts back. instront's
+go-ahead kinds (test_settings, balance) set something meant to stay, so `GO_AHEAD` stays None there and instront tests
+its go-ahead in test_instront.py; the guard could take `SETS` as optional (`needs("SETS")` for the put-back half).
