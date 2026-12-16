@@ -12,7 +12,7 @@ import argparse
 import functools
 import inspect
 
-from . import api
+from . import api, studies
 
 try:  # MCP Python SDK 2.x
     from mcp.server.mcpserver import MCPServer as _Server
@@ -21,54 +21,61 @@ except ImportError:  # 1.x
     from mcp.server.fastmcp import FastMCP as _Server
     from mcp.server.fastmcp.exceptions import ToolError
 
-INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50 universal testing frame, 50 kN), driven by
+# TEMPLATE: what the Instron does, the kinds, and anything the chat's LLM must never do on this instrument.
+_INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50 universal testing frame, 50 kN), driven by
 Bluehill Universal at its PC. It reads Bluehill's channels (force, displacement, strain, time) and the results tables
 of the open sample; lists the methods and saved samples it may use and describes each in Bluehill's own words; has
 Bluehill open a new sample from a method, or continue a saved one; sets a sample's or specimen's settings (sizes,
 label, notes, inputs; test rates, hold values, temperatures and grip pressure with a person's go-ahead at the PC),
 each read back; saves the open sample; balances a channel (with the go-ahead). It starts no test and moves nothing:
 the operator runs every test at the frame and answers Bluehill's dialogs. Methods stay Bluehill's: instront never
-writes or edits one, and loads only those in the folders an administrator allowed.
+writes or edits one, and loads only those in the folders an administrator allowed. To prepare a test: methods (match
+words from the person's request; then methods with method for the one chosen); load it; specimen with the sizes and
+labels the person gives; save when they ask. Choose a method only from what methods returned, and say which one before
+loading it. A study Bluehill's state does not allow now (no sample open, a test running, a sample already open for a
+load, a setting the method does not use) ends incomplete with not_possible: tell the person what it says.
 
-Only these tools reach the instrument. Never use scripts, shell commands, UI automation, Bluehill's API or its files
-yourself: they bypass instront's checks and the operator. If no tool does it, say so; do not look for a way.
+Only these tools reach the instrument. Never use scripts, shell commands, UI automation or the instrument's own
+files yourself: they bypass instront's checks and the operator. If no tool does it, say so; do not look for a way.
 
-Workflow: study_format once; instrument (Bluehill's state, whether a sample is open, the channels with their units;
-report its warnings, such as a dialog waiting in Bluehill); write {name: study}; validate_studies and fix every error
-(each says the fix); run_studies with order (the names in the order they run: they may reach instront sorted
-alphabetically); study_status(request, wait_s=40) until it ends. A study Bluehill's state does not allow now (no
-sample open, a test running, a sample already open for a load, a setting the method does not use) ends incomplete with
-not_possible: tell the person what it says. To prepare a test: methods (match words from the person's request; then
-methods with method for the one chosen); load it; specimen with the sizes and labels the person gives; save when they
-ask. Choose a method only from what methods returned, and say which one before loading it.
+Workflow: study_format once; instrument (report its warnings, such as a dialog open in Bluehill); write
+{name: study}; validate_studies and fix every error (each says the fix); run_studies with order (the names in the
+order they run: they may reach instront sorted alphabetically); study_status(request, wait_s=40) until it ends.
 
-Reporting: what the tools returned, and nothing presented as more than that.
-- Values in the unit Bluehill shows (returned with each value, e.g. KiloNewtons), as on Bluehill's screen; a
-  conversion only beside it, never in its place. Each value by itself: no link between two values, no cause, no "as
-  expected" (each instrument and study_status answer repeats this in `reporting`; follow it).
-- Results as Bluehill gives them (formatted: its first row the headings; values: unformatted): never recompute or
-  round them into new results without saying so.
-- A channel's or a study's error: Bluehill's own words, as returned. instront does not know their cause (Bluehill's
-  event log may: an extensometer not connected, the frame disabled): do not guess one, and say it is not known.
-- What to do in Bluehill: only what instront's answers say (a not_possible's text, a warning). Bluehill's menus, the
-  method's procedure (balancing, zeroing, mounting) and its settings are not known to instront: anything you add is
-  your suggestion, said as such, never as an instruction.
-- A setting's read_back: the value Bluehill holds after it was set, in the unit given. Report it, not the value sent.
-- left_changed in a result: what differs in Bluehill from before the request. The request's own changes are among
-  them (a sample opened by load); anything else the operator did during the request: tell the person, word for word.
-- A method's description, rates and results columns: Bluehill's summary in the method's file, as returned; never
-  invent what a method does beyond it.
+Reporting: what the tools returned, and nothing presented as more than that (instront, at the PC, 2026-12-12).
+- Values in the unit Bluehill shows (returned with each value), as on its screen; a conversion only beside it,
+  never in its place. Each value by itself: no link between two values, no cause, no "as expected" (each instrument
+  and study_status answer repeats this in `reporting`; follow it).
+- An error: Bluehill's own words, as returned. instront does not know its cause: do not guess one, and say it
+  is not known.
+- What to do in Bluehill: only what instront's answers say (a refusal's text, a warning). Its menus, procedures
+  and settings are not known to instront: anything you add is your suggestion, said as such, never as an instruction.
+- left_changed in a result: what still differs on the Instron from before the request (the software's own stop may
+  change more than instront set): tell the person, word for word.
 - compacted in an answer: those lists are evenly spaced items of longer ones (shown of how many, the first and the
-  last among them; a read's count is readings_total, and the statistics in channels use every reading), the full
-  data in the request's results on the instrument PC: never present them as every value, nor compute a result from
-  them as if complete. A results table is never compacted.
+  last among them), the full data in the request's results on the instrument PC: never present them as every value,
+  nor compute a result from them as if complete.
+@@REPORTING_RULES@@
 
-STOP: cancel, at once, whenever the person asks; never ask "are you sure" first.
+The go-ahead: some kinds need a person to allow them first. When study_status shows awaiting_confirmation, show its
+question word for word and say where it can be answered (answer_in). Call confirm only with the person's own
+answer, never your own, and only if answer_in lists the chat. STOP: cancel, at once, whenever the person asks;
+never ask "are you sure" first.
 
 Limits come from the profile a person reviewed; you cannot change them. On a shared facility PC (a session paired
 through labt-client) the limits are this account's, set by the instrument's admin: a refusal says so and whom to
 ask; never suggest a way around it."""
 
+
+def instructions(rules: str = "") -> str:
+    """INSTRUCTIONS with the Instron's own reporting lines after the template's (studies.REPORTING_RULES: its software's
+    names and units, what never to rename...). The template's bullets stay as they are, so a later change to them
+    merges at `copier update` (duettat 2026-12-16: its own edits to these bullets conflicted with the template's)."""
+    lines = "\n".join(line.rstrip() for line in (rules or "").strip("\n").splitlines())
+    return _INSTRUCTIONS.replace("@@REPORTING_RULES@@\n", lines + "\n" if lines.strip() else "")
+
+
+INSTRUCTIONS = instructions(getattr(studies, "REPORTING_RULES", ""))
 server = _Server("instront", instructions=INSTRUCTIONS)
 USER_TOOLS = ("study_format", "validate_studies", "instrument", "run_studies", "study_status", "confirm", "cancel",
               "jobs")       # what a facility user's session serves (labt.sessions.MCPTools)

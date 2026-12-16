@@ -69,6 +69,18 @@ TEST_PARAMS = set(TEST_DIMENSIONS)
 # (labt 2026.12.16.1: chats linked values of their own accord despite the instructions; the note travels with them).
 REPORTING = ("Values in Bluehill's units, as on its screen; a setting as Bluehill read it back; what to do in "
              "Bluehill only as instront's answers say.")
+# This instrument's own reporting rules, as bullets ("- ..."), put after the template's in the MCP server's instructions
+# (its software's names and units, what never to rename): write them here, not in mcp_server.py, so the template's
+# own bullets merge at each `copier update` (labt 2026.12.16.2).
+REPORTING_RULES = """\
+- Results as Bluehill gives them (formatted: its first row the headings; values: unformatted): never recompute or
+  round them into new results without saying so. A results table is never compacted; a read's count is
+  readings_total, and the statistics in channels use every reading.
+- A setting's read_back: the value Bluehill holds after it was set, in the unit given. Report it, not the value sent.
+- left_changed also lists the request's own changes (a sample opened by load); anything else is the operator's.
+- A method's description, rates and results columns: Bluehill's summary in the method's file, as returned; never
+  invent what a method does beyond it. Bluehill's menus and a method's procedure (balancing, zeroing, mounting) are
+  not known to instront."""
 
 FORMAT = {
     "kinds": {

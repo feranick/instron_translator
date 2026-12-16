@@ -495,3 +495,6 @@ line after it: `studies.REPORTING`. **At the PC (labt's check, GUIDE.md):** in a
 session, ask "What is the Instron doing now?" and read the answer for any link between values, a cause, or a step in
 Bluehill that the answer did not give; then C3's 10 s read the same way. `instront connect` from the installed setup
 prints `instront-mcp`.
+**labt 2026.12.16.2, instront 2026.12.16.2:** a translator's own reporting bullets live in `studies.REPORTING_RULES`
+(instront's four: results tables, read_back, left_changed's own changes, a method's summary), placed after the
+template's in the instructions; CHANGELOG.md, planning.md and README.md are no longer changed by `copier update`.
