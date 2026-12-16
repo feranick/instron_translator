@@ -375,7 +375,9 @@ def test_specimen_settings_are_read_back(bluehill_folder):
         "not_possible"]
 
 
-def test_test_settings_wait_for_the_person_s_go_ahead(bluehill_folder):
+def test_test_settings_ask_with_each_setting_and_read_it_back(bluehill_folder):
+    """The go-ahead itself is labt's test (this_instrument.GO_AHEAD); here, what instront's question says of a
+    test_settings study, and what Bluehill read back after it."""
     bluehill.sim_set(state="ReadyToStartTest")
     study = {"kind": "test_settings", "set": {"SpecimenTestRate1": {"value": 5, "unit": "MillimetersPerMinute"}}}
     r = api.run_studies({"rate": study}, wait_s=0, inline=True)
@@ -384,10 +386,6 @@ def test_test_settings_wait_for_the_person_s_go_ahead(bluehill_folder):
     assert cli.main(["confirm", r["request"], "yes"]) == 0
     st = until(ended(r["request"]))
     assert st["state"] == "finished" and st["results"]["rate"]["read_back"][0]["value"] == 5
-    r = api.run_studies({"rate": study}, wait_s=0, inline=True)
-    until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
-    assert cli.main(["confirm", r["request"], "no"]) == 0
-    assert until(ended(r["request"]))["results"]["rate"]["skipped"] == "the person said no"
 
 
 def test_save_puts_the_sample_in_save_to_never_over_a_file(bluehill_folder):
@@ -402,11 +400,10 @@ def test_save_puts_the_sample_in_save_to_never_over_a_file(bluehill_folder):
     assert run({"s": {"kind": "samples", "match": "2026-12-15"}})["results"]["s"]["matched"] == 1
 
 
-def test_balance_waits_for_the_go_ahead_and_reads_the_channel_after(bluehill_folder):
+def test_balance_reads_the_channel_after(bluehill_folder):
     bluehill.sim_set(force_kN=0.25)
     r = api.run_studies({"b": {"kind": "balance", "channel": "Force"}}, wait_s=0, inline=True)
-    q = until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
-    assert "balance Force" in q["question"]
+    until(lambda: api.study_status(r["request"]).get("awaiting_confirmation"))
     assert cli.main(["confirm", r["request"], "yes"]) == 0
     st = until(ended(r["request"]))
     after = st["results"]["b"]["after"]

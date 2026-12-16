@@ -485,3 +485,13 @@ who asked for it; an administrator accepts a written method before others may lo
 `this_instrument.SETS` with `GO_AHEAD`: it assumes a go-ahead kind sets something the runner puts back. instront's
 go-ahead kinds (test_settings, balance) set something meant to stay, so `GO_AHEAD` stays None there and instront tests
 its go-ahead in test_instront.py; the guard could take `SETS` as optional (`needs("SETS")` for the put-back half).
+**labt's answer (labt 2026.12.15.5):** split in two, the go-ahead (`GO_AHEAD`) and the put-back (`needs("GO_AHEAD",
+"SETS")`). instront 2026.12.15.3: `GO_AHEAD` is a `balance` of Force, `SETS` None; labt's go-ahead tests run on it.
+
+**labt 2026.12.16.1 taken in, instront 2026.12.16.1** (with 2026.12.15.3, not released alone): labt's `reporting` note
+in every `instrument` and `study_status` answer, from duettat's finding that chats link values of their own accord
+(instront saw the same at C2 and C3, 2026-12-12: a cause guessed for the strains, advice presented as fact). instront's
+line after it: `studies.REPORTING`. **At the PC (labt's check, GUIDE.md):** in a new chat paired with the Instron's
+session, ask "What is the Instron doing now?" and read the answer for any link between values, a cause, or a step in
+Bluehill that the answer did not give; then C3's 10 s read the same way. `instront connect` from the installed setup
+prints `instront-mcp`.

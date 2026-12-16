@@ -65,6 +65,11 @@ PARAM_TYPES = {**{n: "dimension" for n in DIMENSIONS + TEST_DIMENSIONS}, **{n: "
 SPECIMEN_PARAMS = set(DIMENSIONS + STRINGS + LISTS + BOOLS)
 TEST_PARAMS = set(TEST_DIMENSIONS)
 
+# A line of this instrument's own after labt's reporting note, in every `instrument` and `study_status` answer
+# (labt 2026.12.16.1: chats linked values of their own accord despite the instructions; the note travels with them).
+REPORTING = ("Values in Bluehill's units, as on its screen; a setting as Bluehill read it back; what to do in "
+             "Bluehill only as instront's answers say.")
+
 FORMAT = {
     "kinds": {
         "read": {

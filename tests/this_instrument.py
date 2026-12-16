@@ -16,10 +16,11 @@ def lasting(seconds: float) -> dict:
 
 QUICK = {"kind": "read"}                # one reading; read is among studies.DEFAULT_KINDS
 
-# instront moves nothing; what it sets in Bluehill stays (planning.md 7), so nothing is put back.
-GO_AHEAD = None                         # instront's go-ahead kinds (test_settings, balance) leave what they set: no put-back
-                                        # to check (labt's guard needs SETS with it); test_instront.py tests them
-GO_AHEAD_ASKS = None
+# A study that needs the go-ahead (studies.GO_AHEAD_KINDS: test_settings, balance; not in DEFAULT_KINDS), and the
+# words its question names. instront moves nothing, and what it sets in Bluehill stays (planning.md 7): SETS None,
+# "the go-ahead kinds set things meant to stay" (labt 2026.12.15.5), so only the put-back test skips.
+GO_AHEAD = {"kind": "balance", "channel": "Force"}
+GO_AHEAD_ASKS = "balance Force"         # in the go-ahead's question
 SETS = None
 
 # Studies of its kinds refused, each with a part of what the refusal says (an unknown kind is tested anyway).

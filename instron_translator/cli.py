@@ -18,7 +18,7 @@
   instront helper build [--force]             compile the Bluehill helper (at the PC; .NET Framework's csc.exe)
   instront helper probe [--table N] [--sim]   every read op once, straight through the helper, in this session
                                               (the session window closed: Bluehill takes one API client)
-  instront connect [--user U] [--host H]      the Claude app's entry for another computer (instront-mcp over SSH)
+  instront connect [--user U] [--host H] [--full-path]   the Claude app's entry for another computer (instront-mcp over SSH)
   instront probe [--direct]                   everything readable, as JSON, to paste (through the bridge when one
                                            runs; --direct: from this process, refused while a bridge holds it)
   instront admin [--ssh USER@PC]              the facility's admin page (labt), in this computer's browser
@@ -200,7 +200,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("connect", help="the Claude app's entry for another computer: instront-mcp over SSH")
     p.add_argument("--user", help="the account to log in as (default this one)")
     p.add_argument("--host", help="this PC's name as the other computer reaches it (default its full name)")
-    p.add_argument("--on-path", action="store_true", help="instront-mcp is on the machine's PATH (the installer's)")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--on-path", dest="on_path", action="store_true", default=None,
+                   help="instront-mcp, as on the machine's PATH (the default for the installed setup)")
+    g.add_argument("--full-path", dest="on_path", action="store_false",
+                   help="this Python's full path (the default for a pip install)")
     p = sub.add_parser("admin")
     p.add_argument("action", nargs="?", default="page", choices=["page", "init"])
     p.add_argument("--ssh", help="USER@PC: the instrument PC's page from this computer, over SSH")

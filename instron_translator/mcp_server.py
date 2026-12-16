@@ -44,7 +44,8 @@ ask. Choose a method only from what methods returned, and say which one before l
 
 Reporting: what the tools returned, and nothing presented as more than that.
 - Values in the unit Bluehill shows (returned with each value, e.g. KiloNewtons), as on Bluehill's screen; a
-  conversion only beside it, never in its place.
+  conversion only beside it, never in its place. Each value by itself: no link between two values, no cause, no "as
+  expected" (each instrument and study_status answer repeats this in `reporting`; follow it).
 - Results as Bluehill gives them (formatted: its first row the headings; values: unformatted): never recompute or
   round them into new results without saying so.
 - A channel's or a study's error: Bluehill's own words, as returned. instront does not know their cause (Bluehill's
