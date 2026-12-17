@@ -264,6 +264,8 @@ Section "Start menu for every account" SecMenu
   Delete "$SMPROGRAMS\instront\instront bridge.lnk"           ; labt 2026.12.10.22's: the bridge is in the session now
   CreateShortcut "$SMPROGRAMS\instront\instront session.lnk" "$INSTDIR\python\pythonw.exe" "-m instron_translator.cli session" \
     "$INSTDIR\python\pythonw.exe" 0
+  CreateShortcut "$SMPROGRAMS\instront\instront view.lnk" "$INSTDIR\python\pythonw.exe" "-m instron_translator.cli view" \
+    "$INSTDIR\python\pythonw.exe" 0
   CreateShortcut "$SMPROGRAMS\instront\instront PowerShell.lnk" "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" \
     '-NoExit -NoLogo -ExecutionPolicy Bypass -File "$INSTDIR\bin\instront-shell.ps1"' "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" 0
   CreateShortcut "$SMPROGRAMS\instront\instront guides.lnk" "$INSTDIR\docs"
@@ -344,7 +346,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the session window with the bridge to Bluehill, the facility's pairing and admin page (labt), the MCP server, the Bluehill helper (built here, against this PC's Bluehill), a private Python with every package (numpy, mcp, labt, Tk), the guides and examples."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "instront and instront-mcp for every account, also over SSH (the Claude app's entry is then simply instront-mcp)."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront view (the data, live), instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "instront session on the common desktop: every account that logs on to this PC sees it."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecLogin} "The session window (and its bridge) opens minimized at every log-in, in the desktop where Bluehill runs. Off: open it from the Start menu, or with instront bridge start over SSH."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFirewall} "A facility PC (instront admin init): the firewall lets users' chats reach instront session on TCP 8923 (domain and private networks). Off: no one else can pair."

@@ -40,6 +40,9 @@ NUMBERS = [({"kind": "read", "seconds": 2}, "seconds"), ({"kind": "read", "every
 LIMIT = {"name": "study_minutes_max", "value": 1, "within": {"kind": "read", "seconds": 60},
          "beyond": {"kind": "read", "seconds": 120}, "says": "1 min"}
 
+# A study whose result names a plot page (labt 2026.12.17.5): a read over 2 s draws its channels against time.
+PLOT = {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 2, "every_s": 1}
+
 # The simulator (bluehill.SimBluehill, through instrument.Instron).
 READING = ("state", "BluehillHome")     # a value status() and snapshot() report, as sim() sets it
 # A STOP ends a read between two readings and sends nothing to Bluehill: it changes nothing there.

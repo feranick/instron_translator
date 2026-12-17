@@ -114,30 +114,17 @@ class Instron:
 
     def read(self, channels: list[str] | None, seconds: float, every_s: float, stopped) -> dict:
         """Live readings of `channels` (default: every physical one), each `every_s` for `seconds` (0: one reading):
-        each channel's unit, count, last, mean, std, min, max; the readings themselves (up to READINGS_KEPT)."""
+        each channel's unit, count, last, mean, std, min, max; the readings themselves (up to READINGS_KEPT); and,
+        for two readings or more, the plot labt's runner turns into the study's page (readings.plot). After each
+        reading the live record the view window draws (readings.write_live)."""
+        from . import readings
         t0 = time.monotonic()
-        rows, units, states, n, errors = [], {}, set(), 0, {}
-        while True:
-            if stopped():
-                raise Stopped("STOP while reading")
-            r = self._call("read", {"channels": list(channels or [])}, timeout_s=20)
-            t = round(time.monotonic() - t0, 3)
-            states.add(r.get("state"))
-            row = {"t_s": t}
-            for v in r.get("values", []):
-                row[v["name"]] = v.get("value")
-                units[v["name"]] = v.get("unit")
-                if v.get("error"):                  # this channel could not be read now; the others were
-                    errors[v["name"]] = v["error"]
-            rows.append(row)
-            n += 1
-            nxt = n * every_s
-            if nxt > seconds + 1e-9:
-                break
-            while time.monotonic() - t0 < nxt:
-                if stopped():
-                    raise Stopped("STOP while reading")
-                time.sleep(min(0.05, max(0.0, nxt - (time.monotonic() - t0))))
+        rows, units, states, errors = [], {}, set(), {}
+        expected = int(seconds // every_s) + 1 if every_s > 0 else 1
+        try:
+            self._readings(channels, seconds, every_s, stopped, t0, rows, units, states, errors, expected)
+        finally:
+            readings.write_live(rows, units, expected, live=False)
         stats = {}
         for name, unit in units.items():
             a = np.array([x.get(name) for x in rows], dtype=float)
@@ -153,7 +140,36 @@ class Instron:
         if errors:
             out["warnings"] = [f"{n} could not be read ({e}): its values are missing; the other channels were read"
                                for n, e in errors.items()]
+        p = readings.plot(rows, units, every_s, seconds)
+        if p:
+            out["plot"] = p                     # labt's runner: the study's page, plot_file (the data in the page)
         return out
+
+    def _readings(self, channels, seconds, every_s, stopped, t0, rows, units, states, errors, expected) -> None:
+        from . import readings
+        n = 0
+        while True:
+            if stopped():
+                raise Stopped("STOP while reading")
+            r = self._call("read", {"channels": list(channels or [])}, timeout_s=20)
+            t = round(time.monotonic() - t0, 3)
+            states.add(r.get("state"))
+            row = {"t_s": t}
+            for v in r.get("values", []):
+                row[v["name"]] = v.get("value")
+                units[v["name"]] = v.get("unit")
+                if v.get("error"):                  # this channel could not be read now; the others were
+                    errors[v["name"]] = v["error"]
+            rows.append(row)
+            readings.write_live(rows, units, expected, live=True)
+            n += 1
+            nxt = n * every_s
+            if nxt > seconds + 1e-9:
+                break
+            while time.monotonic() - t0 < nxt:
+                if stopped():
+                    raise Stopped("STOP while reading")
+                time.sleep(min(0.05, max(0.0, nxt - (time.monotonic() - t0))))
 
     def results(self, table: int, which: str) -> dict:
         """The results table of the sample open in Bluehill: as Bluehill shows it (`formatted`, its first row the

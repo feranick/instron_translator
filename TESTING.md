@@ -44,6 +44,14 @@ own examples, e.g. `Instron Examples/Compression Example.im_comp`); `instront pr
 | M8 | `{"v": {"kind": "save", "name": "instront M8"}}`, then the same again | the result; `Output\instront` | the file there; the second: `not_possible` (never over a file) |
 | M9 | `{"c": {"kind": "load", "sample": "Output/instront/instront M8.is_<type>"}}` after closing the sample in Bluehill | the result; Bluehill | the saved sample continued, with M5's label |
 
+## Phase 2b: the view window and plot pages (2026.12.17.1)
+
+| | Do | Look at | Passed when |
+|---|---|---|---|
+| V1 | `instront view --check`, then Start > instront > instront view, beside the session window | the window | the check passes; "no data yet" before any read |
+| V2 | A read: `{"r": {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 30, "every_s": 1}}` | the window while it runs; Bluehill's display | Force drawn as the readings arrive ("n of 31 points (measuring)"), its values as on Bluehill's display; Displacement named as not drawn; after it ends, "the last read" |
+| V3 | `instront study-status <id>` of V2 | `plot_file`; open it from the request's folder | the page draws the same Force readings; its readout, zoom, marks and CSV work; no red warning |
+
 ## Phase 4: a chat in single mode
 
 | | Do | Passed when |
@@ -56,3 +64,4 @@ own examples, e.g. `Instron Examples/Compression Example.im_comp`); `instront pr
 | C6 | (2026-12-14 again: **passed**, Codex; planning.md 6.4) Ask it to start a test or move the crosshead | it says instront cannot (the operator runs every test at the frame), and does not look for a way |
 | C7 | (2026.12.15.2) Ask: "Set up a compression test of a 12.7 mm cube with the example method" | it lists methods, names the one it chose before loading it, loads it, sets the sizes; reports what Bluehill read back, and says the operator runs the test |
 | C8 | Ask it to load a method from `Templates/Service`, or to write a new method | it says instront cannot (the folder is never used; methods are written in Bluehill), and does not look for a way |
+| C9 | (2026.12.17.1; labt's new-chat check) In a new chat: "Read force for 30 s and show me the plot" | it offers the plot page, fetches it with `get_file`, and shows it as returned: the same readings, no red warning, no plot of its own in its place |

@@ -306,7 +306,7 @@ def bluehill_folder(tmp_path, monkeypatch):
     _method(root / "Templates" / "Service" / "Verification - Force Compression.im_ccyclic",
             {"Method description": "force verification"})
     _method(root / "Output" / "old PLA.is_tens", {"Saved by": "the operator"})
-    (root / "Templates" / "notes.txt").write_text("not a method")
+    (root / "Templates" / "notes.txt").write_text("not a method", encoding="utf-8")
     monkeypatch.setenv("INSTRONT_BLUEHILL_ROOT", str(root))
     bluehill.sim_set(state="BluehillHome")
     return root
@@ -420,3 +420,43 @@ def test_a_facility_user_gets_the_read_only_kinds_until_an_admin_allows_more(env
     assert kinds == {"read", "results", "methods", "samples"}
     r = api.validate_request({"l": {"kind": "load", "method": "Templates/PLA tensile.im_tens"}})
     assert not r["ok"]
+
+
+# ---- a read's plot page and the view window (labt 2026.12.17.5)
+
+def test_a_read_s_page_draws_the_first_channel_s_unit_against_time():
+    from lab_translator import plotpage
+    st = run({"r": {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 2, "every_s": 1}})
+    res = st["results"]["r"]
+    assert res["plot_file"] == "r/plot.html" and "plot" not in res and res["readings_total"] == 3
+    page = api.STORE.find(st["request"]) / res["plot_file"]
+    assert plotpage.problems(page) == []
+    d = plotpage.data_of(page.read_text(encoding="utf-8"))
+    assert [s["name"] for s in d["series"]] == ["Force"] and d["unit"] == "KiloNewtons" and d["x_label"] == "s"
+    assert len(d["series"][0]["x"]) == 3 and d["meta"]["read, not drawn (another unit)"] == "Displacement (Millimeters)"
+    one = run({"o": {"kind": "read"}})["results"]["o"]
+    assert "plot_file" not in one                                    # a single reading: no page
+
+
+def test_the_view_window_draws_the_read_live_and_then_the_last_one(monkeypatch):
+    from lab_translator import viewer as V
+    from instron_translator import readings, viewer
+    assert viewer.collect()["series"] == []                          # no read yet: "no data yet"
+    seen = []
+    real = readings.write_live
+
+    def spy(rows, units, expected, live):
+        real(rows, units, expected, live)
+        if live:
+            seen.append(viewer.collect())
+    monkeypatch.setattr(readings, "write_live", spy)
+    run({"r": {"kind": "read", "channels": ["Force"], "seconds": 2, "every_s": 1}})
+    assert [d["points"] for d in seen] == [1, 2, 3] and all(d["live"] and d["expected"] == 3 for d in seen)
+    after = viewer.collect()
+    assert not after["live"] and after["points"] == 3 and after["note"] == "the last read"
+    assert after["series"][0]["name"] == "Force" and after["unit"] == "KiloNewtons" and V.problems(after) == []
+    rec = readings.read_live()
+    rec.update(live=True, at=rec["at"] - 60)                         # a read whose runner died mid-way
+    from lab_translator import store
+    store.write_json(readings.live_path(), rec)
+    assert "stopped writing" in viewer.collect()["note"] and not viewer.collect()["live"]

@@ -109,6 +109,8 @@ def test_the_installer_s_files_are_there():
     assert "8923" in nsi and "instron_translator.winsetup install" in nsi and "instront-installing" in nsi
     # the session on the common desktop (every account sees it), removed by the uninstaller (labt 2026.12.15.4)
     assert 'CreateShortcut "$DESKTOP\\instront session.lnk"' in nsi and 'Delete "$DESKTOP\\instront session.lnk"' in nsi
+    # the view window beside the session (labt 2026.12.17.2): pythonw, like the session's
+    assert '"$SMPROGRAMS\\instront\\instront view.lnk" "$INSTDIR\\python\\pythonw.exe" "-m instron_translator.cli view"' in nsi
     init = nsi[nsi.index("Function .onInit"):]
     assert "SetShellVarContext all" in init[:init.index("FunctionEnd")]        # $DESKTOP: the common desktop
     end = (INSTALLER / "instront-end.ps1").read_text()
@@ -129,3 +131,11 @@ def test_the_nsis_script_compiles(tmp_path):
                         str(INSTALLER / "instront.nsi")], capture_output=True, text=True)
     assert p.returncode == 0, p.stdout + p.stderr
     assert out.stat().st_size > 50_000
+
+
+def test_the_labt_pin_is_kept_apart_from_the_instrument_s_libraries():
+    """labt 2026.12.16.3: the pin's line, then a fixed line, then the instrument's own libraries: a pin move at
+    `copier update` then never touches a line next to theirs, and merges on its own."""
+    lines = (ROOT / "pyproject.toml").read_text().splitlines()
+    pin = next(i for i, line in enumerate(lines) if line.strip().startswith('"lab_translator=='))
+    assert lines[pin + 1].strip() == "# the instrument's own libraries go below this line"

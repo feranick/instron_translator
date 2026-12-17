@@ -92,7 +92,7 @@ def helper_exe(root: Path | None = None) -> Path:
 
 
 def compile_command(src: Path, exe: Path, dll: Path, csc: Path | None = None) -> list[str]:
-    return [str(csc or csc_path()), "/nologo", "/target:exe", "/platform:x86", "/optimize+", f"/out:{exe}",
+    return [str(csc or csc_path()), "/nologo", "/utf8output", "/target:exe", "/platform:x86", "/optimize+", f"/out:{exe}",
             "/r:System.ServiceModel.dll", "/r:System.Runtime.Serialization.dll", "/r:System.Web.Extensions.dll",
             f"/r:{dll}", str(src)]
 
@@ -115,6 +115,7 @@ def build(force: bool = False, root: Path | None = None) -> dict:
     src = exe.parent / "BluehillHelper.cs"
     src.write_bytes(helper_source())
     p = subprocess.run(compile_command(src, exe, dll, csc), capture_output=True, text=True, timeout=120,
+                       encoding="utf-8", errors="replace",          # csc writes UTF-8 with /utf8output
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = (p.stdout + p.stderr).strip()
     if p.returncode != 0 or not exe.exists():

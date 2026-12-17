@@ -36,7 +36,7 @@ FAKE = textwrap.dedent('''
 @pytest.fixture()
 def fake(tmp_path):
     p = tmp_path / "fake_helper.py"
-    p.write_text(FAKE)
+    p.write_text(FAKE, encoding="utf-8")
     h = HelperProcess([sys.executable, str(p)])
     yield h
     h.close()
@@ -140,7 +140,7 @@ def test_the_helper_compiles_and_answers(tmp_path):
     cmd = bluehill.compile_command(src, exe, dll, csc=Path(cc) if kind == "csc" else None)
     if kind == "mcs":
         cmd = ["mcs", *lang, *[c for c in cmd[1:] if c != "/nologo"]]
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert p.returncode == 0, p.stdout + p.stderr
     run = [str(exe), str(tmp_path)] if kind == "csc" else ["mono", str(exe), str(tmp_path)]
     h = HelperProcess(run)
@@ -170,13 +170,13 @@ class C { static void Main() {
   e.OnBluehillDialog(EnumMessageID.SaveSample, "again", EnumMessageDiagResult.Yes);
   e.OnBluehillClosing();
   Console.WriteLine(e.OpenDialog() == null ? "none" : "open");
-} }""")
+} }""", encoding="utf-8")
     out = tmp_path / "check.exe"
     cmd = [cc, "/nologo", "/platform:x86", f"/out:{out}", f"/r:{dll}", f"/r:{exe}", *refs, str(check)]  # as the helper
     if kind == "mcs":
         cmd = ["mcs", *lang, *[c for c in cmd[1:] if c != "/nologo"]]
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert p.returncode == 0, p.stdout + p.stderr
-    p = subprocess.run([str(out)] if kind == "csc" else ["mono", str(out)], capture_output=True, text=True, cwd=tmp_path)
+    p = subprocess.run([str(out)] if kind == "csc" else ["mono", str(out)], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=tmp_path)
     assert p.stdout.split() == ["none", "None|SaveSample|SaveSample:", "Save", "changes", "to", "the", "sample?",
                                 "none", "none"], p.stdout + p.stderr

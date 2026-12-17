@@ -498,3 +498,19 @@ prints `instront-mcp`.
 **labt 2026.12.16.2, instront 2026.12.16.2:** a translator's own reporting bullets live in `studies.REPORTING_RULES`
 (instront's four: results tables, read_back, left_changed's own changes, a method's summary), placed after the
 template's in the instructions; CHANGELOG.md, planning.md and README.md are no longer changed by `copier update`.
+**labt 2026.12.16.3, instront 2026.12.16.3:** the pin's fixed line in pyproject.toml, numpy below it. From now on a pin
+moves with `copier update --vcs-ref <tag> -d labt_version=<tag>`, not by editing pyproject.toml and the answers file by
+hand (which left GUIDE.md naming 2026.12.12.3).
+
+**labt 2026.12.17.5, then 17.6, taken in, instront 2026.12.17.1** (with 2026.12.16.3): the view window and plot pages. instront's
+choices: a `read` over two readings or more gets a page (a page and the window have one y unit: the channels sharing
+the first channel's unit, against time; the others named in the meta); `results` tables are not series and get none.
+The window draws from a live record Instron.read writes after each reading (`<home>/live_read.json`, readings.py),
+since the runner writes a study's result only at its end; files only, never Bluehill or the bridge (the session
+window already shows Bluehill's state and values). **For labt:** `tests/test_plotpage.py` replaces the runner of the
+kind named "wait" (the template's placeholder) where it means `this_instrument.QUICK`'s kind; and pyflakes finds its
+`import pytest` unused. labt 2026.12.17.6 (its own tests read the page as UTF-8) changed only the pin here. Under
+`-X warn_default_encoding` instront's code is clean (one fix: csc's build messages, now `/utf8output`); what remains are
+template tests (test_installer, test_requests, test_guards, and test_plotpage.py:58 `write_text("{}")`), ASCII today
+except connect.txt, which labt writes as UTF-8 with the install path in it: for labt's cleanup. **At the PC:**
+TESTING.md V1-V3 and C9.

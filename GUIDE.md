@@ -1,6 +1,6 @@
 # Building instront: the guide
 
-instront was generated from labt's translator template (labt 2026.12.12.3). It already runs, end to end, on a
+instront was generated from labt's translator template (labt 2026.12.17.6). It already runs, end to end, on a
 simulated instrument: the study format and its validation, a request in its own process, the instrument lock (one
 request at a time, whoever's), the go-ahead of a person before anything moves, STOP, the MCP server, the facility
 mode (policy, usage, sessions, the session window, the admin page) and its own labt-client release. What is left is
@@ -49,7 +49,10 @@ question), `profile.py` (the instrument's limits), `facility.py` (the `Limit`s a
 `runner.py` (`KIND_RUNNERS`), `mcp_server.py` (`INSTRUCTIONS`), `bridge.py` (the verbs in the desktop session),
 `session.py` (`Panel.rows`: the instrument in the session window), `winsetup.py` (the imports and checks at install),
 `installer/` (the instrument's own steps),
-`.github/workflows/release.yml` (the client's title and keywords), `pyproject.toml` (the instrument's libraries).
+`.github/workflows/release.yml` (the client's title and keywords), `pyproject.toml` (the instrument's libraries: its
+SDK, numpy for its data..., as many as it needs, **below the line `# the instrument's own libraries go below this
+line`**; keep that line, right under labt's pin: it keeps the pin apart from them, so a pin move merges at `copier
+update`, where the two side by side conflicted at every labt version).
 
 ## 3. Finding the control surface
 
@@ -95,9 +98,28 @@ opens it, minimized, in the account's desktop. On a facility PC the window is la
 bridge and showing the same `Panel`. **The panel never waits**: its `view()` runs on the window's thread every
 second, in the process that serves the bridge, so it reads files only (the bridge's heartbeat, whose `instrument` is
 what `bridge.info()` found; the request's folder), never the instrument: ftirt 2026.12.11.48 asked OMNIC from there
-and slowed the whole desktop. A windowless bridge (ftirt's first, at log-in) hides what runs and leaves nothing
+and slowed the whole desktop. **Buttons of the instrument's own** (labt 2026.12.17.1; phnt's Unload / Load sample): `Panel.actions()` returns `[{"id", "label"}, ...]` and `Panel.act(id)` starts a request (as the chat's tools would); both windows show them as buttons while no request runs, `act` in a thread of its own, and the request's question in the same window as usual. `actions()` never waits either; `act` refuses by itself when the instrument is busy. A panel without them shows none. A windowless bridge (ftirt's first, at log-in) hides what runs and leaves nothing
 at the PC to stop it. When the probes work over SSH too, remove `bridge.py` (it says what goes with it); the session
 window stays.
+
+**The view window beside it** (labt 2026.12.17.2, duettat's request; ls6t's status window drew its latest spectrum):
+`instront view` (Start > instront > instront view) draws the instrument's data live, from
+`instron_translator/viewer.py`'s `collect()`, the project's own (`copier update` never overwrites it): `{"title", "unit",
+"x_label", "series": [{"name", "x", "y"}], "points", "expected", "live", "time", "note"?, "file"?}`; with `live` and
+`expected` the window says "n of N points (measuring)". The window, its axes and lines are labt's
+(`lab_translator.viewer`). `collect()` reads files only, as the panel: what a request wrote, a record the bridge or the
+runner keeps while a study runs (duettat: its record of the data channel); it runs in the view window's own process.
+The window has the plot page's tools (labt 2026.12.17.5): the readout, zoom (kept while a scan is live), marks with Δx, Δy and y2/y1, peaks above a threshold, the series toggled; nothing for the translator to add. `instront view --check` says whether Tk opens and `collect()` follows the contract.
+
+**A plot page per result** (labt 2026.12.17.3, duettat's request; Nicola: "an interactive one (html file) where the user
+can measure peak position, heights"): a kind's result may carry `"plot": {"title", "unit", "x_label", "series":
+[{"name", "x", "y"}], "meta"?}` (the view window's series: give both the same data), and the runner writes
+`<study>/plot.html` (labt's `plotpage`: a hover readout, zoom, marks with Δx, Δy and y2/y1, peaks above a threshold,
+the series toggled, the CSV, the meta; nothing from the network; the data whole, with a checksum the page checks) and
+names it in the result as `plot_file`. The chat fetches it with `get_file(request, plot_file)` (that request's own
+files only: .html, .csv, .json, at most 512 KB) and shows it as it is; the MCP instructions say so. A page must be in
+the request's folder to be served. `this_instrument.PLOT`: a study of the instrument's whose result names its page(s);
+`test_plotpage.py` then checks they are where the result says and parse.
 
 The instrument's own files and logs are a second source: they record what was really done (dsxt reads each `.dsx`
 file's recorded conditions). They can also be wrong; see the pitfalls.
@@ -257,6 +279,7 @@ labt's white paper (`docs/archive/ADOPTING_LABT.md`, section 7) lists each with 
 | a chat links two values or gives a cause of its own ("as you'd expect with the shutters closed", duettat) | labt's `reporting` note in every `instrument` and `study_status` answer (2026.12.16.1); the instrument's own line in `studies.REPORTING`; a new chat's check: section 6 |
 | `instront connect` printed the full python.exe form from the installed setup (duettat) | it gives `instront-mcp` when the setup's bin is on the PATH (labt 2026.12.16.1); `--full-path` for the other |
 | `copier update` marks CHANGELOG.md's whole table, or the INSTRUCTIONS' reporting bullets, as a conflict (duettat) | CHANGELOG.md, planning.md and README.md are the project's own (never overwritten, labt 2026.12.16.2); the instrument's reporting lines in `studies.REPORTING_RULES` |
+| every labt pin move conflicts in `pyproject.toml` (the pin's line beside the instrument's libraries) | the libraries below `# the instrument's own libraries go below this line`, which stays (labt 2026.12.16.3) |
 | a results table cut to 30 rows in the chat (instront) | `studies.WHOLE_IN_CHAT` names it (or `CUT_IN_CHAT = "series"`): section 6 |
 | the template's tests rewritten for the instrument's kinds, conflicting at every `copier update` (instront) | the kinds in `tests/this_instrument.py` (yours: never overwritten); the template's tests unchanged: section 6 |
 

@@ -24,7 +24,7 @@ from lab_translator import requests as R
 from lab_translator.lifecycle import Lifecycle
 from lab_translator.lock import InstrumentLock
 
-from . import config, profile, studies as S       # instrument: imported in run() (the MCP server and the session
+from . import __version__, config, profile, studies as S       # instrument: imported in run() (the MCP server and the session
 #                                                  import this module for LIFE: they must start without it)
 
 LIFE = Lifecycle("instront")
@@ -114,6 +114,24 @@ KIND_RUNNERS = {"read": _read, "results": _results, "diagnostics": _diagnostics,
                 "test_settings": _settings, "save": _save, "balance": _balance}
 
 
+def with_plot_page(f: Path, name: str, res: dict) -> dict:
+    """A kind's result with "plot": {"title", "unit", "x_label", "series": [{"name", "x", "y"}], "meta"?} (the view
+    window's series) gets its interactive page (labt's plotpage) in the study's folder, named in the result as
+    plot_file (relative to the request's folder: get_file serves it to the chat); the data are in the page, not in
+    result.json (labt 2026.12.17.3, duettat's request)."""
+    if not isinstance(res, dict) or not isinstance(res.get("plot"), dict):
+        return res
+    from lab_translator import plotpage
+    out = {k: v for k, v in res.items() if k != "plot"}
+    p = res["plot"]
+    meta = {"instrument": "the Instron", "request": R.request(f).get("id", f.name), "study": name,
+            "written": time.strftime("%Y-%m-%d %H:%M:%S"), **(p.get("meta") or {})}
+    plotpage.write(Path(f) / name / "plot.html", p.get("title") or name, p.get("unit") or "", p.get("x_label") or "",
+                   p.get("series") or [], meta, y_label=p.get("y_label") or "", tool="instront " + __version__)
+    out["plot_file"] = f"{name}/plot.html"
+    return out
+
+
 def _heartbeat(f: Path, done: threading.Event) -> None:
     while not done.is_set():
         R.heartbeat(f)
@@ -175,7 +193,7 @@ def run(folder) -> dict:
             R.set_state(f, stage="running", study=name, study_index=i + 1)
             t = time.monotonic()
             try:
-                res = KIND_RUNNERS[s["kind"]](inst, s, stopped)
+                res = with_plot_page(f, name, KIND_RUNNERS[s["kind"]](inst, s, stopped))
                 R.write_result(f, name, {"complete": True, "seconds": round(time.monotonic() - t, 2), **res})
             except instrument.NotPossible as ex:
                 R.write_result(f, name, {"complete": False, "not_possible": str(ex),
