@@ -51,6 +51,7 @@ own examples, e.g. `Instron Examples/Compression Example.im_comp`); `instront pr
 | V1 | `instront view --check`, then Start > instront > instront view, beside the session window | the window | the check passes; "no data yet" before any read |
 | V2 | A read: `{"r": {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 30, "every_s": 1}}` | the window while it runs; Bluehill's display | Force drawn as the readings arrive ("n of 31 points (measuring)"), its values as on Bluehill's display; Displacement named as not drawn; after it ends, "the last read" |
 | V3 | `instront study-status <id>` of V2 | `plot_file`; open it from the request's folder | the page draws the same Force readings; its readout, zoom, marks and CSV work; no red warning |
+| V4 | (2026.12.17.2) With a window open, install the next version, then `instront view` | the window during the setup; then after `instront view` | the setup closes it (`install.log`: `instront-end.ps1: exit code`); a window left from 2026.12.17.1 is replaced by the new one, not brought to the front |
 
 ## Phase 4: a chat in single mode
 
