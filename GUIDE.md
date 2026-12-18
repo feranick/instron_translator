@@ -1,6 +1,6 @@
 # Building instront: the guide
 
-instront was generated from labt's translator template (labt 2026.12.17.7). It already runs, end to end, on a
+instront was generated from labt's translator template (labt 2026.12.18.1). It already runs, end to end, on a
 simulated instrument: the study format and its validation, a request in its own process, the instrument lock (one
 request at a time, whoever's), the go-ahead of a person before anything moves, STOP, the MCP server, the facility
 mode (policy, usage, sessions, the session window, the admin page) and its own labt-client release. What is left is
@@ -116,7 +116,9 @@ can measure peak position, heights"): a kind's result may carry `"plot": {"title
 [{"name", "x", "y"}], "meta"?}` (the view window's series: give both the same data), and the runner writes
 `<study>/plot.html` (labt's `plotpage`: a hover readout, zoom, marks with Δx, Δy and y2/y1, peaks above a threshold,
 the series toggled, the CSV, the meta; nothing from the network; the data whole, with a checksum the page checks) and
-names it in the result as `plot_file`. The chat fetches it with `get_file(request, plot_file)` (that request's own
+names it in the result as `plot_file`. A map (an EEM, a Raman map; labt 2026.12.17.8): `"plot": {"kind": "map",
+"title", "unit", "x_label", "y_label", "x", "y", "z"}`, z[i][j] at x[j], y[i] (None: no value): a heat map with its
+colour scale, log scale and contours, hover giving x, y and z; the view window draws the same from `collect()`. The chat fetches it with `get_file(request, plot_file)` (that request's own
 files only: .html, .csv, .json, at most 512 KB) and shows it as it is; the MCP instructions say so. A page must be in
 the request's folder to be served. `this_instrument.PLOT`: a study of the instrument's whose result names its page(s);
 `test_plotpage.py` then checks they are where the result says and parse.

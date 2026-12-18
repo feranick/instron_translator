@@ -514,3 +514,9 @@ kind named "wait" (the template's placeholder) where it means `this_instrument.Q
 template tests (test_installer, test_requests, test_guards, and test_plotpage.py:58 `write_text("{}")`), ASCII today
 except connect.txt, which labt writes as UTF-8 with the install path in it: for labt's cleanup. **At the PC:**
 TESTING.md V1-V3 and C9.
+
+**labt 2026.12.18.1 taken in (with 17.8), instront 2026.12.18.1:** the server's version in serverInfo; maps, not used
+here (a read is series against time; a results table is no map). **For labt, again:** the template's new
+`test_a_kind_s_map_becomes_its_map_page` patches the kind "wait" like the first plot-page test, so on a translator whose
+QUICK is another kind it fails (KeyError on plot_file); and `test_plotpage.py` still has the unused `import pytest` and
+the `write_text("{}")` without an encoding.
