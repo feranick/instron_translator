@@ -295,11 +295,21 @@ Section "-old shortcuts"
   Delete "$SMSTARTUP\instront bridge.lnk"                        ; labt 2026.12.10.22's bridge at log-in
 SectionEnd
 
-; The facility session (labt): users' chats reach the session's HTTPS port from their own computers.
+; The facility session (labt): users' chats reach the session's HTTPS port from their own computers. On every network
+; category: a rule for domain and private networks never applied on a PC whose network Windows calls Public (innot's
+; tester, 2026-12-17). Tied to this setup's Python (pythonw.exe: the shortcuts; python.exe: `instront session` in its
+; shell), whose earlier inbound rules go first: a Cancel on Windows' own question about it adds a block rule, which wins
+; over an allow rule; a rule for the program keeps Windows from asking again (labt 2026.12.18.2; tls.firewall_commands).
 Section "Open port 8923 for users' chats (facility PC)" SecFirewall
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\python\pythonw.exe"'
+  Pop $0
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\python\python.exe"'
+  Pop $0
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="instront session"'
   Pop $0
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="instront session" dir=in action=allow protocol=TCP localport=8923 profile=domain,private'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="instront session" dir=in action=allow program="$INSTDIR\python\pythonw.exe" protocol=TCP localport=8923 profile=any'
+  Pop $0
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="instront session" dir=in action=allow program="$INSTDIR\python\python.exe" protocol=TCP localport=8923 profile=any'
   Pop $0
 SectionEnd
 
@@ -349,7 +359,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront view (the data, live), instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "instront session on the common desktop: every account that logs on to this PC sees it."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecLogin} "The session window (and its bridge) opens minimized at every log-in, in the desktop where Bluehill runs. Off: open it from the Start menu, or with instront bridge start over SSH."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecFirewall} "A facility PC (instront admin init): the firewall lets users' chats reach instront session on TCP 8923 (domain and private networks). Off: no one else can pair."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecFirewall} "A facility PC (instront admin init): the firewall lets users' chats reach instront session on TCP 8923 (every network: domain, private and public; this setup's Python only). Off: no one else can pair."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecFacility} "Once, by an administrator: instront admin init makes C:\ProgramData\instront (policy, usage, the session's certificate) from this account's profile. Kept as it is if it exists."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -396,6 +406,10 @@ Section "Uninstall"
   DeleteRegKey HKLM "${UNINSTKEY}"
   DeleteRegKey HKLM "Software\instront"
   nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="instront session"'
+  Pop $0
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\python\pythonw.exe"'
+  Pop $0
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\python\python.exe"'
   Pop $0
   DetailPrint "Kept: every account's profile and results (~\instront, ~\instront_runs), and the facility folder (C:\ProgramData\instront) if there is one."
 SectionEnd

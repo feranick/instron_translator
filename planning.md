@@ -520,3 +520,8 @@ here (a read is series against time; a results table is no map). **For labt, aga
 `test_a_kind_s_map_becomes_its_map_page` patches the kind "wait" like the first plot-page test, so on a translator whose
 QUICK is another kind it fails (KeyError on plot_file); and `test_plotpage.py` still has the unused `import pytest` and
 the `write_text("{}")` without an encoding.
+
+**labt 2026.12.18.2 taken in, instront 2026.12.18.2:** the firewall rule for the session's port, tied to the setup's
+own Python, on every network type (labt's planning section 13). Nothing of instront's own changes: its session runs as
+`pythonw.exe` (the shortcuts) or `python.exe` (`instront.cmd`), and its helper talks to Bluehill over net.pipe, not
+TCP. **At the PC:** TESTING.md F1, the first real netsh check.
