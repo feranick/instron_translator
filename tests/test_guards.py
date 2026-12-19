@@ -283,7 +283,8 @@ def test_the_mcp_server_starts_without_the_instrument_s_libraries():
     code = ("import sys; import instron_translator.mcp_server, instron_translator.api, instron_translator.session, "
             "instron_translator.facility, instron_translator.runner, instron_translator.cli; "
             f"print(sorted(m for m in {heavy!r} if m in sys.modules))")
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    out = subprocess.run([sys.executable, "-X", "utf8", "-c", code], capture_output=True, text=True,  # UTF-8 both ends
+                         encoding="utf-8", timeout=60)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "[]", out.stdout
 

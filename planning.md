@@ -531,3 +531,7 @@ with the update (no dialog question when Bluehill is unreachable; a failed plot 
 `build_installer.py` conflicted only in instront's own lines (kept). **For labt:** `test_plotpage.py`'s first two tests
 still patch the kind "wait" (its new third uses QUICK's kind); `test_guards.py` and `test_installer.py` each still have a
 `subprocess.run(..., text=True)` without an encoding (Python's strict check flags them; ASCII output today).
+
+**labt 2026.12.19.2 taken in, instront 2026.12.19.3:** no test leaves an encoding to the system any more (the run with
+every EncodingWarning an error passes, makensis included). Left for labt: the template's first two plot-page tests
+still patch the kind "wait" (instront's marked fix stays).
