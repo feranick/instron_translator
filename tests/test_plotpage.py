@@ -1,8 +1,6 @@
 """Plot pages (labt's plotpage, 2026.12.17.3): a kind's "plot" becomes an interactive page in the study's folder, named
 in its result (plot_file); get_file gives the chat that request's own files only. The page itself is labt's, tested
 there (in a browser, offline)."""
-import pytest
-
 from lab_translator import plotpage
 from lab_translator import requests as R
 
@@ -61,6 +59,15 @@ def test_a_kind_s_map_becomes_its_map_page(monkeypatch):
     assert d["kind"] == "map" and d["z"] == plot["z"] and d["meta"]["study"] == "m"
 
 
+def test_a_plot_page_error_keeps_the_study_result(monkeypatch):
+    bad = {"kind": "map", "title": "bad map", "x": [1.0, 2.0], "y": [1.0], "z": [[1.0]]}
+    monkeypatch.setitem(runner.KIND_RUNNERS, I.QUICK["kind"], lambda inst, study, stopped: {"value": 1, "plot": bad})
+    st = _finished(api.run_studies({"w": I.QUICK}, wait_s=0, inline=True))
+    res = st["results"]["w"]
+    assert res["complete"] and res["value"] == 1 and "plot_file" not in res and "plot" not in res
+    assert res["plot_error"].startswith("the plot page was not written:")
+
+
 def test_get_file_gives_the_request_s_own_files_only(monkeypatch):
     st = _finished(api.run_studies({"w": I.QUICK}, wait_s=0, inline=True))
     rid = st["request"]
@@ -70,7 +77,7 @@ def test_get_file_gives_the_request_s_own_files_only(monkeypatch):
     assert "not found" in api.get_file("20000101_000000_000_0000", "request.json")["errors"][0]
     outside = config.out_dir().parent / "elsewhere" / "run_x"
     outside.mkdir(parents=True)
-    (outside / "request.json").write_text("{}")
+    (outside / "request.json").write_text("{}", encoding="utf-8")
     assert "not found" in api.get_file(str(outside), "request.json")["errors"][0]   # a folder not among this one's
     monkeypatch.setattr(config, "facility_active", lambda: True)
     monkeypatch.setattr(api, "current_user", lambda: "someone-else")

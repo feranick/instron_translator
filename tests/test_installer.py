@@ -41,9 +41,9 @@ def test_install_writes_the_entry_with_instront_mcp_on_the_path(tmp_path, monkey
                             log=log)
     assert code in (0, 2)                                    # 2: a warning (no Tk here)
     assert added == [(tmp_path / "bin", True)]               # every account's PATH
-    text = (tmp_path / "connect.txt").read_text()
+    text = (tmp_path / "connect.txt").read_text(encoding="utf-8")
     assert '"instront-mcp"' in text and "instront bridge start" in text
-    assert "the MCP server loads" in (tmp_path / "install.log").read_text()
+    assert "the MCP server loads" in (tmp_path / "install.log").read_text(encoding="utf-8")
 
 
 def test_without_the_path_the_entry_runs_the_module_with_the_console_python(tmp_path):
@@ -57,7 +57,7 @@ def test_without_the_path_the_entry_runs_the_module_with_the_console_python(tmp_
 def test_instront_connect_prints_and_writes_the_entry(capsys):
     assert cli.main(["connect", "--user", "me", "--host", "pc.example.org"]) == 0
     out = capsys.readouterr().out
-    text = (config.home() / "connect.txt").read_text()
+    text = (config.home() / "connect.txt").read_text(encoding="utf-8")
     assert text.strip() in out and "me@pc.example.org" in text and "-m instron_translator.cli instrument'" in text
 
 
@@ -82,7 +82,7 @@ def test_an_update_in_progress_ends_instront_at_once(tmp_path, monkeypatch):
     """instront-installing beside the Python's folder: importing the package ends the process (exit 75)."""
     (tmp_path / "python").mkdir()
     marker = tmp_path / "instront-installing"
-    marker.write_text("x")
+    marker.write_text("x", encoding="utf-8")
     monkeypatch.setattr(sys, "prefix", str(tmp_path / "python"))
     with pytest.raises(SystemExit) as e:
         importlib.reload(instron_translator)
@@ -102,13 +102,13 @@ def test_the_guides_link_repository_files_at_this_tag():
              "./": "/tree/V"}
     for link, to in links.items():
         assert b.doc_links_to_repo(f'<a href="{link}">x</a>', ver="V") == f'<a href="{b.REPO}{to}">x</a>', link
-    for link in ("#section", "README.html#a", "INSTALL.md", "https://example.org/a.json", "mailto:x@example.org",
-                 "/abs", "../outside.md"):
+    for link in ("#section", "README.html#a", "./README.html#a", "INSTALL.md", "./INSTALL.md",
+                 "https://example.org/a.json", "mailto:x@example.org", "/abs", "../outside.md"):
         assert b.doc_links_to_repo(f'<a href="{link}">x</a>', ver="V") == f'<a href="{link}">x</a>', link
 
 
 def test_the_installer_s_files_are_there():
-    nsi = (INSTALLER / "instront.nsi").read_text()
+    nsi = (INSTALLER / "instront.nsi").read_text(encoding="utf-8")
     for f in re.findall(r'File "/oname=[^"]+" "([^"]+)"', nsi):
         assert (INSTALLER / f).exists(), f
     for f in ("instront.cmd", "instront-mcp.cmd", "instront-shell.ps1"):
@@ -123,7 +123,7 @@ def test_the_installer_s_files_are_there():
     assert '"$SMPROGRAMS\\instront\\instront view.lnk" "$INSTDIR\\python\\pythonw.exe" "-m instron_translator.cli view"' in nsi
     init = nsi[nsi.index("Function .onInit"):]
     assert "SetShellVarContext all" in init[:init.index("FunctionEnd")]        # $DESKTOP: the common desktop
-    end = (INSTALLER / "instront-end.ps1").read_text()
+    end = (INSTALLER / "instront-end.ps1").read_text(encoding="utf-8")
     assert "runner.json" in end and "instront-exit" in end           # labt's request folders: the runner's pid
 
 
@@ -133,7 +133,7 @@ def test_the_nsis_script_compiles(tmp_path):
     for d in ("python", "bin", "docs", "examples"):
         (st / d).mkdir(parents=True)
     for f in ("python/python.exe", "python/pythonw.exe", "docs/INSTALL.html"):
-        (st / f).write_text("")
+        (st / f).write_text("", encoding="utf-8")
     for f in (INSTALLER / "bin").iterdir():
         shutil.copy2(f, st / "bin" / f.name)
     out = tmp_path / "instront-setup-test.exe"
@@ -146,6 +146,6 @@ def test_the_nsis_script_compiles(tmp_path):
 def test_the_labt_pin_is_kept_apart_from_the_instrument_s_libraries():
     """labt 2026.12.16.3: the pin's line, then a fixed line, then the instrument's own libraries: a pin move at
     `copier update` then never touches a line next to theirs, and merges on its own."""
-    lines = (ROOT / "pyproject.toml").read_text().splitlines()
+    lines = (ROOT / "pyproject.toml").read_text(encoding="utf-8").splitlines()
     pin = next(i for i, line in enumerate(lines) if line.strip().startswith('"lab_translator=='))
     assert lines[pin + 1].strip() == "# the instrument's own libraries go below this line"

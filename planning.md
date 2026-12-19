@@ -525,3 +525,9 @@ the `write_text("{}")` without an encoding.
 own Python, on every network type (labt's planning section 13). Nothing of instront's own changes: its session runs as
 `pythonw.exe` (the shortcuts) or `python.exe` (`instront.cmd`), and its helper talks to Bluehill over net.pipe, not
 TCP. **At the PC:** TESTING.md F1, the first real netsh check.
+
+**labt 2026.12.18.8 taken in (with 18.4-18.7), instront 2026.12.19.1:** labt's fixes come with the pin; the template's
+with the update (no dialog question when Bluehill is unreachable; a failed plot page leaves the result with plot_error).
+`build_installer.py` conflicted only in instront's own lines (kept). **For labt:** `test_plotpage.py`'s first two tests
+still patch the kind "wait" (its new third uses QUICK's kind); `test_guards.py` and `test_installer.py` each still have a
+`subprocess.run(..., text=True)` without an encoding (Python's strict check flags them; ASCII output today).
