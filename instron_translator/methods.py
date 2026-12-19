@@ -38,9 +38,9 @@ class Refused(ValueError):
 
 
 def root(prof: dict) -> Path:
-    env = os.environ.get("INSTRONT_BLUEHILL_ROOT")
+    env = os.environ.get("INSTRONT_BLUEHILL_ROOT", "").strip()
     if env:
-        return Path(env)
+        return Path(env).expanduser()
     if config.simulated():
         return config.home() / "sim_bluehill"
     return Path(prof["bluehill"]["root"])
@@ -51,8 +51,14 @@ def _rel(p: str) -> PurePosixPath:
 
 
 def _under(rel: PurePosixPath, folder: str) -> bool:
-    f = _rel(folder)
-    return rel == f or f in rel.parents
+    """Case-insensitive folder check: Bluehill's files live on Windows (NTFS)."""
+    r, f = PurePosixPath(str(rel).lower()), PurePosixPath(str(_rel(folder)).lower())
+    return r == f or f in r.parents
+
+
+def _has_ext(name: str, ext: str) -> bool:
+    """True when `name` has a non-empty stem and ends with Bluehill's `<ext><type>` extension."""
+    return bool(re.fullmatch(r".+" + re.escape(ext) + r"[a-z]+", name.lower()))
 
 
 def folders(prof: dict, key: str) -> list[str]:
@@ -73,7 +79,7 @@ def allowed(rel: str, prof: dict, kind: str = "method") -> Path:
     if not str(r) or ".." in r.parts or re.match(r"^[A-Za-z]:", str(r)):
         raise Refused(f"{rel!r}: a path inside Bluehill's folder, as `methods` or `samples` lists it")
     ext = METHOD if kind == "method" else SAMPLE
-    if ext not in r.name.lower() or not file_type(r.name):
+    if not _has_ext(r.name, ext):
         raise Refused(f"{rel!r} is not a Bluehill {kind} ({ext}tens, {ext}comp...)")
     key = "methods" if kind == "method" else "samples"
     if not any(_under(r, f) for f in folders(prof, key)):
@@ -123,7 +129,7 @@ def preview(path: Path) -> dict:
 def describe(path: Path, rel: str, full: bool = True) -> dict:
     pv = preview(path)
     t = file_type(path.name)
-    d = {"method" if path.name.lower().rfind(METHOD) > 0 else "sample": rel, "type": t,
+    d = {"method" if _has_ext(path.name, METHOD) else "sample": rel, "type": t,
          "test": TYPES.get(t, t),
          "description": pv.get("Method description") or None,
          "ramp_rates": [x.strip() for x in (pv.get("Ramp rates") or "").splitlines() if x.strip()],
@@ -147,7 +153,7 @@ def _files(prof: dict, key: str, ext: str):
             here = PurePosixPath(Path(dirpath).relative_to(base).as_posix())
             dirnames[:] = sorted(d for d in dirnames if not any(_under(here / d, n) for n in folders(prof, "never")))
             for fn in sorted(filenames):
-                if ext in fn.lower() and file_type(fn):
+                if _has_ext(fn, ext):
                     yield Path(dirpath) / fn, str(here / fn)
 
 

@@ -39,7 +39,6 @@ pytest -q tests                     # on the simulated instrument
 | a probe at the PC (everything readable, as JSON, to paste) | `instront probe` |
 | a facility user's chat | `instront session` at the PC, then labt-client pairs (labt's USER_GUIDE) |
 | the command line | `instront --help` |
-| the session window at the PC (the bridge to Bluehill, the request, STOP) | `instront session`; `instront bridge start` (from SSH), `bridge status`, `bridge ping` |
 | the Claude app's entry for another computer | `instront connect` |
 | the simulator | `INSTRONT_MODE=sim` (`instront bridge --sim` serves it through a bridge) |
 

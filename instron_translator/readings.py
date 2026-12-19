@@ -15,6 +15,8 @@ from . import config
 
 LIVE = "live_read.json"
 LIVE_STALE_S = 30                       # a record not written for this long while "live": its read has stopped
+LIVE_FULL_ROWS = 60                     # write every sample up to this many rows; throttle longer reads
+LIVE_LONG_S = 3.0                       # live_read.json write interval once a read grows past LIVE_FULL_ROWS
 POINTS_MAX = 3000                       # per series in a page or the window (the chat copies a page whole)
 
 

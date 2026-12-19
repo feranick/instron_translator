@@ -21,7 +21,7 @@ except ImportError:  # 1.x
     from mcp.server.fastmcp import FastMCP as _Server
     from mcp.server.fastmcp.exceptions import ToolError
 
-# TEMPLATE: what the Instron does, the kinds, and anything the chat's LLM must never do on this instrument.
+# What the Instron does, the kinds, and anything the chat's LLM must never do on this instrument.
 _INSTRUCTIONS = """instront runs studies on the Instron (Instron 68TM-50 universal testing frame, 50 kN), driven by
 Bluehill Universal at its PC. It reads Bluehill's channels (force, displacement, strain, time) and the results tables
 of the open sample; lists the methods and saved samples it may use and describes each in Bluehill's own words; has

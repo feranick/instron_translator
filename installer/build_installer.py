@@ -6,7 +6,7 @@
 Runs on Windows, macOS or Linux with Python 3.14+ and pip (dsxt's build_installer.py, itself from phnt's). It:
   1. takes python.org's embeddable Python for 64-bit Windows (downloaded once to build/installer/cache, or
      --python-zip FILE) and turns on its site-packages ('import site' in its ._pth file);
-  2. builds the instron-translator wheel and installs it, with its extra mcp and every dependency (labt, numpy),
+  2. builds the instron-translator wheel and installs it, with its extra mcp and every dependency (labt),
      as Windows wheels into that Python's Lib/site-packages (pip --platform win_amd64: no compiler, nothing runs
      at install time). The Bluehill helper is C# source in the package: the setup compiles it at the PC against
      the Bluehill.API.dll installed there (winsetup.instrument_checks), so nothing of Instron's is shipped;
@@ -50,7 +50,7 @@ EXTRAS = "mcp"
 # on macOS or Linux would leave them out
 WINDOWS_ONLY = ["pywin32>=306", "colorama"]               # the MCP SDK's and click's, on Windows
 DOCS = ["README.md", "INSTALL.md", "TESTING.md"]
-SLIM = ("numpy",)                                          # its test suite: never imported
+SLIM = ()                                                  # packages whose test suites are dropped (none)
 
 CSS = """body{font-family:Segoe UI,system-ui,sans-serif;max-width:1000px;margin:2em auto;padding:0 1em;line-height:1.5;
 color:#1d1d1f}code,pre{font-family:Consolas,monospace;background:#f3f3f3}pre{padding:.8em;overflow-x:auto}

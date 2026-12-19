@@ -29,17 +29,18 @@ from pathlib import Path
 
 from lab_translator import winsetup as W
 
-MODULES = ["lab_translator", "instron_translator", "mcp", "cryptography", "segno", "psutil", "filelock", "numpy"]
+MODULES = ["lab_translator", "instron_translator", "mcp", "cryptography", "segno", "psutil", "filelock"]
 NEEDS = ("The session window must be open at the PC, in the desktop session where Bluehill runs: it runs the "
          "bridge (Start > instront > instront session, or `instront bridge start` over SSH).")
 
 
-def check(log: W.Log | None = None) -> bool:
+def check(log: W.Log | None = None, bluehill: bool = True) -> bool:
     log = log or W.Log()
     ok = W.check_imports(MODULES, log, also=["instron_translator.mcp_server"])
     if ok:
         log("the MCP server loads")
-    bluehill_found(log)
+    if bluehill:
+        bluehill_found(log)
     return ok
 
 
@@ -83,7 +84,7 @@ def connect_text(python: Path, on_path: bool, target: str | None = None) -> str:
 def install(python: Path, bindir: Path, on_path: bool, compile_: bool, log: W.Log) -> int:
     from . import __version__
     log(f"instront {__version__}: Python {sys.version.split()[0]} at {python}")
-    if not check(log):
+    if not check(log, bluehill=False):
         log("the installed packages do not load: the installation is incomplete")
         return 1
     W.check_tk(log, without="go-aheads are then `instront confirm` at the PC")

@@ -93,10 +93,12 @@ def test_no_bridge_holds_nothing(tmp_path):
 
 def test_brief_status_filters_channels():
     sim = bluehill.SimBluehill()
-    bluehill.sim_set(extensometer=False)
-    st = sim.call("status", {"values": True, "brief": True, "channels": ["Force", "Displacement"]})
+    bluehill.sim_set(extensometer=False, events=[{"t": "1", "event": "state", "text": "ReadyToStartTest"}])
+    st = sim.call("status", {"values": True, "brief": True, "channels": ["Force", "Displacement"], "events": 0})
     assert [c["name"] for c in st["channels"]] == ["Displacement", "Force"]
     assert "locked" not in st and all("error" not in c for c in st["channels"])
+    assert st["events"] == []
+    assert len(sim.call("status", {"values": False, "events": 1})["events"]) == 1
 
 
 def test_through_the_bridge(served):
@@ -106,6 +108,11 @@ def test_through_the_bridge(served):
     r = served.read(["Force"], 1, 0.5, lambda: False)
     assert r["readings_total"] == 3 and r["channels"]["Force"]["unit"] == "KiloNewtons"
     assert served.results(1, "results")["tested"] == 3
+    choices = served.choices("SpecimenGeometry")
+    assert isinstance(choices, list) and choices[0] == {"index": 0, "choice": "Rectangular"}
+    units = served.link.call("units")
+    assert isinstance(units, list) and "KiloNewtons" in units
+    assert "_bridge" not in served.link.call("status", {"values": False})
     bluehill.sim_set(state="BluehillHome")
     with pytest.raises(instrument.NotPossible, match="Continue a sample"):  # Bluehill's refusal crosses the bridge
         served.results(1, "results")

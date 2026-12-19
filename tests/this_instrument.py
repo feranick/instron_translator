@@ -47,7 +47,7 @@ PLOT = {"kind": "read", "channels": ["Force", "Displacement"], "seconds": 2, "ev
 READING = ("state", "BluehillHome")     # a value status() and snapshot() report, as sim() sets it
 # A STOP ends a read between two readings and sends nothing to Bluehill: it changes nothing there.
 STOP_LEAVES = None
-HEAVY = ("numpy",)                      # modules instront-mcp must start without (with instron_translator.instrument)
+HEAVY = ()                              # modules instront-mcp must start without (with instron_translator.instrument)
 
 
 def sim(**state) -> None:

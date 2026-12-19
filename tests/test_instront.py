@@ -204,6 +204,14 @@ def test_a_read_publishes_force_and_keeps_displacement_shown():
         inst = bridge.Link().client.heartbeat()["instrument"]
         assert inst["as_of_how"] in ("published", "watched") and abs(inst["values"]["Force"][0] - 1.25) < 0.1
         assert "Displacement" in inst["values"]                    # a read of Force alone keeps the rest shown
+        # status(values=False) (snapshot / dialogs) must not overwrite live Force/Displacement with None
+        bridge.Link().call("status", {"values": False}, timeout_s=5)
+        after_snap = bridge.Link().client.heartbeat()["instrument"]["values"]
+        assert isinstance(after_snap["Force"][0], float) and abs(after_snap["Force"][0] - 1.25) < 0.1
+        assert isinstance(after_snap["Displacement"][0], float)
+        bridge.Link().call("status", {"values": False, "brief": True, "channels": ["-"], "events": 0}, timeout_s=5)
+        after_dlg = bridge.Link().client.heartbeat()["instrument"]["values"]
+        assert isinstance(after_dlg["Force"][0], float) and isinstance(after_dlg["Displacement"][0], float)
     finally:
         h.end_when_free()
     busy = {"state": "busy", "verb": "read", "since": 1000.0, "instrument": {"reachable": True, "as_of": 990.0}}
@@ -328,6 +336,27 @@ def test_methods_lists_what_instront_may_load_in_bluehill_s_words(bluehill_folde
     assert "image_PromptedTest.gif" not in one["bluehill_summary"]
     assert "never uses" in st["results"]["svc"]["not_possible"]
     assert "inside Bluehill's folder" in st["results"]["out"]["not_possible"]
+
+
+def test_methods_blocks_never_folders_case_insensitively_and_checks_suffix(bluehill_folder):
+    """Windows NTFS is case-insensitive: lowercase `Templates/service/...` must still hit `never`, and a sample whose
+    stem contains `.im_` must not pass as a method."""
+    _method(bluehill_folder / "Templates" / "fake.im_comp.is_tens", {"Method description": "not a method"})
+    _method(bluehill_folder / "Templates" / "service_copy" / "ok.im_tens", {"Method description": "sibling ok"})
+    st = run({
+        "all": {"kind": "methods"},
+        "lc_never": {"kind": "methods", "method": "Templates/service/Verification - Force Compression.im_ccyclic"},
+        "up_never": {"kind": "methods", "method": "templates/SERVICE/Verification - Force Compression.im_ccyclic"},
+        "fake_ext": {"kind": "methods", "method": "Templates/fake.im_comp.is_tens"},
+        "sibling": {"kind": "methods", "method": "Templates/service_copy/ok.im_tens"},
+    })
+    listed = [m["method"] for m in st["results"]["all"]["methods"]]
+    assert "Templates/fake.im_comp.is_tens" not in listed
+    assert "Templates/service_copy/ok.im_tens" in listed
+    assert "never uses" in st["results"]["lc_never"]["not_possible"]
+    assert "never uses" in st["results"]["up_never"]["not_possible"]
+    assert "not a Bluehill method" in st["results"]["fake_ext"]["not_possible"]
+    assert st["results"]["sibling"]["complete"] and st["results"]["sibling"]["description"] == "sibling ok"
 
 
 def test_samples_lists_the_saved_ones(bluehill_folder):
@@ -460,3 +489,141 @@ def test_the_view_window_draws_the_read_live_and_then_the_last_one(monkeypatch):
     from lab_translator import store
     store.write_json(readings.live_path(), rec)
     assert "stopped writing" in viewer.collect()["note"] and not viewer.collect()["live"]
+
+
+def test_read_statistics_thinning_and_throttling_without_numpy(monkeypatch):
+    """Stdlib stats match ddof=1 / finite filtering, long reads thin to READINGS_KEPT and throttle live_read.json."""
+    import math
+    import subprocess
+    import sys
+    from instron_translator import readings
+
+    # Importing instrument itself must never load numpy
+    p = subprocess.run([sys.executable, "-X", "utf8", "-c",
+                        "import sys, instron_translator.instrument; assert 'numpy' not in sys.modules"],
+                       capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert p.returncode == 0, p.stderr
+
+    samples = [
+        {"Force": 1.0, "One": None, "Bad": None},
+        {"Force": 2.0, "One": 5.5, "Bad": float("nan")},
+        {"Force": 4.0, "One": float("nan"), "Bad": float("inf")},
+        {"Force": float("nan"), "One": None, "Bad": None},
+        {"Force": float("inf"), "One": None, "Bad": None},
+        {"Force": None, "One": None, "Bad": None},
+        {"Force": True, "One": None, "Bad": None},
+    ]
+    it = iter(samples)
+
+    class FakeLink:
+        def call(self, op, args=None, timeout_s=30.0):
+            row = next(it)
+            return {"state": "ReadyToStartTest",
+                    "values": [{"name": k, "unit": "KiloNewtons", "value": v} for k, v in row.items()]}
+
+    step = 1 / 65536
+    out = instrument.Instron(FakeLink(), simulated=True).read(None, 6 * step, step, lambda: False)
+    f = out["channels"]["Force"]
+    assert f["n"] == 3 and f["last"] == 4.0 and f["min"] == 1.0 and f["max"] == 4.0
+    assert f["mean"] == pytest.approx(7 / 3) and f["std"] == pytest.approx(math.sqrt(7 / 3))
+    one = out["channels"]["One"]
+    assert one["n"] == 1 and one["last"] == 5.5 and one["mean"] == 5.5 and one["std"] == 0.0
+    bad = out["channels"]["Bad"]
+    assert bad["n"] == 0 and bad["last"] is None and "mean" not in bad
+
+    # Long read (> READINGS_KEPT = 600): thins to 600 keeping endpoints and throttles live_read.json after LIVE_FULL_ROWS
+    idx = iter(range(650))
+
+    class LongLink:
+        def call(self, op, args=None, timeout_s=30.0):
+            return {"state": "ReadyToStartTest",
+                    "values": [{"name": "Force", "unit": "KiloNewtons", "value": float(next(idx))}]}
+
+    writes = []
+    real_write = readings.write_live
+
+    def spy_write(rows, units, expected, live):
+        writes.append((len(rows), live))
+        real_write(rows, units, expected, live)
+
+    monkeypatch.setattr(readings, "write_live", spy_write)
+    long_out = instrument.Instron(LongLink(), simulated=True).read(["Force"], 649 * step, step, lambda: False)
+    assert long_out["readings_total"] == 650 and len(long_out["readings"]) == instrument.READINGS_KEPT
+    assert long_out["readings"][0]["Force"] == 0.0 and long_out["readings"][-1]["Force"] == 649.0
+    assert long_out["channels"]["Force"]["n"] == 650
+    live_writes = [n for n, live in writes if live]
+    final_writes = [n for n, live in writes if not live]
+    assert len(live_writes) == readings.LIVE_FULL_ROWS and final_writes == [650]
+
+
+def test_viewer_collect_caches_and_detects_stale_without_file_change(monkeypatch):
+    """Idle collect() returns the exact cached dict (hitting labt's same_obj fast path) without re-reading disk,
+    yet still flips live -> stale after LIVE_STALE_S even when live_read.json stops changing."""
+    import time as _time
+    from lab_translator import store
+    from instron_translator import readings, viewer
+
+    now = 1_700_000_000.0
+    monkeypatch.setattr(_time, "time", lambda: now)
+    store.write_json(readings.live_path(), {
+        "rows": [{"t_s": 0.0, "Force": 1.0}, {"t_s": 1.0, "Force": 2.0}],
+        "units": {"Force": "KiloNewtons"}, "expected": 5, "readings": 2, "live": True, "at": now,
+    })
+    reads = []
+    real_read = readings.read_live
+
+    def spy_read():
+        reads.append(1)
+        return real_read()
+
+    monkeypatch.setattr(readings, "read_live", spy_read)
+    a = viewer.collect()
+    b = viewer.collect()
+    assert len(reads) == 1 and a is b and a["live"] and a["points"] == 2
+
+    # Advance wall clock past LIVE_STALE_S without touching the file
+    monkeypatch.setattr(_time, "time", lambda: now + readings.LIVE_STALE_S + 5)
+    c = viewer.collect()
+    d = viewer.collect()
+    assert len(reads) == 1 and c is not a and c is d and not c["live"] and "stopped writing" in c["note"]
+
+    # File updated -> cache invalidates and re-caches
+    store.write_json(readings.live_path(), {
+        "rows": [{"t_s": 0.0, "Force": 1.0}, {"t_s": 1.0, "Force": 2.0}, {"t_s": 2.0, "Force": 3.0}],
+        "units": {"Force": "KiloNewtons"}, "expected": 3, "readings": 3, "live": False, "at": now + 2,
+    })
+    e = viewer.collect()
+    f = viewer.collect()
+    assert len(reads) == 2 and e is f and not e["live"] and e["points"] == 3 and e["note"] == "the last read"
+
+    # File removed -> returns NO_DATA without serving stale cache
+    readings.live_path().unlink()
+    assert viewer.collect() is viewer.NO_DATA
+
+
+def test_settings_winsetup_dedup_and_probe_cleanup(tmp_path, monkeypatch):
+    """config.settings() reports Bluehill env vars; winsetup.install() checks Bluehill once; direct probe closes."""
+    from lab_translator import winsetup as W
+    from instron_translator import winsetup
+
+    monkeypatch.setenv("INSTRONT_BLUEHILL_DIR", str(tmp_path / "bh_bin"))
+    monkeypatch.setenv("INSTRONT_BLUEHILL_ROOT", str(tmp_path / "bh_root"))
+    st = config.settings()
+    assert st["INSTRONT_BLUEHILL_DIR"] == str(tmp_path / "bh_bin")
+    assert st["INSTRONT_BLUEHILL_ROOT"] == str(tmp_path / "bh_root")
+
+    monkeypatch.setattr(W, "add_to_path", lambda d, machine=False, log=None: True)
+    log = W.Log(tmp_path / "install.log")
+    winsetup.install(tmp_path / "python" / "pythonw.exe", tmp_path / "bin", on_path=False, compile_=False, log=log)
+    text = (tmp_path / "install.log").read_text(encoding="utf-8")
+    assert text.count("Bluehill's API") == 1 and text.count(".NET Framework") == 1
+
+    closed = []
+
+    class Boom:
+        def snapshot(self):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(instrument, "local", lambda: Boom())
+    monkeypatch.setattr(instrument, "close", lambda: closed.append(1))
+    assert cli.main(["probe"]) == 1 and closed == [1]
