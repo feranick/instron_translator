@@ -23,7 +23,8 @@ example `instront profile set bluehill.methods '["Templates/instront"]'`. `plann
 - An account with Administrator rights for the installation (the setup asks Windows for them).
 - For the Claude app on another computer: Windows' OpenSSH Server (Settings > System > Optional features), and the
   other computer's SSH key in the account's `authorized_keys` (an administrator account:
-  `C:\ProgramData\ssh\administrators_authorized_keys`).
+  `C:\ProgramData\ssh\administrators_authorized_keys`). Step by step: the
+  [administrator's guide](https://github.com/feranick/lab_translator/blob/main/lab_translator/guides/ADMIN_GUIDE.md), section 5 (installed beside this guide as ADMIN_GUIDE.html).
 
 Nothing else: the setup carries its own Python and every package.
 
@@ -38,7 +39,7 @@ Nothing else: the setup carries its own Python and every package.
 |---|---|---|
 | instront (required) | `C:\Program Files\instront`: the commands, the MCP server, a private Python with every package, the guides and examples | on |
 | Add instront to every account's PATH | `instront` and `instront-mcp` in any terminal, also over SSH | on |
-| Start menu for every account | instront session, instront PowerShell, the guides, Connect from another computer; for administrators, the admin page and Uninstall | on |
+| Start menu for every account | instront session, instront PowerShell, the guides, Connect from another computer; for administrators, the admin page, their guide and Uninstall | on |
 | Session on every account's desktop | instront session on the common desktop (Public Desktop): every account that logs on sees it | on |
 | Start the session at log-in | the session window (with its bridge) at every log-in of every account, minimized | off |
 | Open port 8923 for users' chats | the firewall rule for the facility session (a facility PC): every network (domain, private, public), this setup's Python only | on |
@@ -82,6 +83,8 @@ admin page. A user's chat reaches the instrument through a session started at th
 instront session: the line and QR code to pair with, and the same bridge, request and STOP), on port 8923.
 The line gives this PC's own name; if users' computers cannot reach the PC by that name (only by its IP, say), set
 the address they can reach on the admin page, under "For users": the session's line and its certificate then carry it.
+The [administrator's guide](https://github.com/feranick/lab_translator/blob/main/lab_translator/guides/ADMIN_GUIDE.md) (Start > instront > instront guide for administrators) has the rest: the admin
+page, users' accounts and limits, the certificate, SSH.
 
 ## 6. Uninstall
 
