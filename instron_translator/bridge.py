@@ -55,7 +55,7 @@ def summary(st: dict) -> dict:
     now = st.get("dialog_open")                     # the helper's: from Bluehill's dialog to its next state change
     out = {"reachable": True, "why": "attached to Bluehill", "state": st.get("state"),
            "sample_open": st.get("sample_open"), "tested": st.get("tested"),
-           "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch},
+           "values": {n: [ch[n].get("value"), ch[n].get("unit")] for n in SHOWN if n in ch and "value" in ch[n]},
            "dialogs": [str(d) for d in st.get("dialogs") or []],
            "dialog": now.get("text") if isinstance(now, dict) else None}  # None clears the window's row (R8)
     return out
@@ -78,7 +78,8 @@ def verbs(lk=None, shown: dict | None = None) -> dict:
         try:
             if name == "status" and isinstance(result, dict):
                 sm = summary(result)
-                shown.update(sm["values"])
+                if args.get("values", True):
+                    shown.update(sm["values"])
                 ctx.publish({**sm, "values": dict(shown)})
             elif name == "read" and isinstance(result, dict):
                 vals = {v.get("name"): [v.get("value"), v.get("unit")] for v in result.get("values") or []

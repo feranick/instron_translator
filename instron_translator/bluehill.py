@@ -49,11 +49,7 @@ class BluehillError(RuntimeError):
 
 # ==================================================================== the helper: built and run on the PC
 def api_dir() -> Path:
-    v = os.environ.get("INSTRONT_BLUEHILL_DIR", "").strip()
-    if v:
-        return Path(v)
-    pf86 = os.environ.get("ProgramFiles(x86)") or r"C:\Program Files (x86)"
-    return Path(pf86) / "Instron" / "Bluehill Universal" / "bin"
+    return config.bluehill_dir()
 
 
 def csc_path() -> Path:
@@ -270,9 +266,6 @@ def sim_set(**changes) -> dict:
 class SimBluehill:
     """The helper's ops answered from out/sim_bluehill.json, with Bluehill's own state names and errors."""
 
-    def __init__(self):
-        self.t0 = time.time()
-
     def _s(self) -> dict:
         return {**SIM_DEFAULT, **(store.read_json(sim_path()) or {})}
 
@@ -300,8 +293,10 @@ class SimBluehill:
             off = not s.get("extensometer", True)
             wanted = {str(x).lower() for x in (args.get("channels") or [])}
             chans = [row for row in SIM_CHANNELS if not wanted or row[0].lower() in wanted]
+            ev = list(s.get("events") or [])
+            n_ev = int(args.get("events", 20))
             out = {"helper": "sim", "connected": True, "state": state, "sample_open": sample,
-                   "events": list(s.get("events") or [])[-int(args.get("events", 20)):],     # sim_set(events=...)
+                   "events": ev[-n_ev:] if n_ev > 0 else [],    # sim_set(events=...)
                    "dialogs": list(s.get("dialogs") or []),     # open ones: only the simulator knows (Instron.dialogs)
                    "dialog_open": s.get("dialog_open"),        # the helper's current dialog: sim_set(dialog_open={...})
                    "channels": [{"name": n, "unit": u, "type": t, "channel": c,
@@ -398,7 +393,8 @@ class SimBluehill:
                     if t == "dimension":
                         d["unit"] = p.get("unit")
                     if t == "list":
-                        d["choice"] = (SIM_CHOICES[v] if isinstance(v, int) and v < len(SIM_CHOICES) else None)
+                        d["choice"] = (SIM_CHOICES[v] if isinstance(v, int) and not isinstance(v, bool)
+                                       and 0 <= v < len(SIM_CHOICES) else None)
                     done.append(d)
                 except BluehillError as ex:
                     failed = {"id": p.get("id"), "error": str(ex), "code": ex.code}
@@ -457,9 +453,9 @@ class BridgeLink:
                                 or "stopped" in str(ex) else "BridgeNoAnswer") from ex
         if not out.get("ok"):
             raise BluehillError(out.get("error") or "failed", out.get("code"))
-        if set(out) == {"ok", "result"}:
-            return out["result"]                    # a list (units)
-        return {k: v for k, v in out.items() if k != "ok"}
+        if set(out) - {"_bridge"} == {"ok", "result"}:
+            return out["result"]                    # a list (units, list_items)
+        return {k: v for k, v in out.items() if k not in ("ok", "_bridge")}
 
     def heartbeat(self) -> dict:
         return self.link.heartbeat()

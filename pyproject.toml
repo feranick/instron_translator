@@ -12,7 +12,6 @@ authors = [{ name = "Nicola Ferralis" }]
 dependencies = [
     "lab_translator==2026.12.19.2",           # labt: the facility layer (installer/labt.py fetches its tag)
     # the instrument's own libraries go below this line
-    "numpy>=2",                                 # the readings' statistics
     # Bluehill's API is .NET (x86): the helper is C#, built on the PC (instron_translator/helper), no Python package
 ]
 

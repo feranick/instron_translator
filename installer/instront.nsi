@@ -354,7 +354,7 @@ Section "-facility"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the session window with the bridge to Bluehill, the facility's pairing and admin page (labt), the MCP server, the Bluehill helper (built here, against this PC's Bluehill), a private Python with every package (numpy, mcp, labt, Tk), the guides and examples."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "The instront commands, the session window with the bridge to Bluehill, the facility's pairing and admin page (labt), the MCP server, the Bluehill helper (built here, against this PC's Bluehill), a private Python with every package (mcp, labt, Tk), the guides and examples."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "instront and instront-mcp for every account, also over SSH (the Claude app's entry is then simply instront-mcp)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMenu} "Every account: instront session, instront view (the data, live), instront PowerShell, the guides, Connect from another computer. Administrators only: the admin page, Uninstall."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "instront session on the common desktop: every account that logs on to this PC sees it."

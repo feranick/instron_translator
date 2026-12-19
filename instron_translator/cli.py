@@ -153,7 +153,10 @@ def cmd_probe(a):
                 "(Bluehill takes one client at a time); end the session first, or probe without --direct (through "
                 "the bridge)"]})
         inst = instrument.local()
-        return _out({"ok": True, "through": "this process", "snapshot": inst.snapshot(), "dialogs": inst.dialogs()})
+        try:
+            return _out({"ok": True, "through": "this process", "snapshot": inst.snapshot(), "dialogs": inst.dialogs()})
+        finally:
+            instrument.close()
     except Exception as ex:  # noqa: BLE001  (the software's own words: the probe's point)
         return _out({"ok": False, "errors": [f"{type(ex).__name__}: {ex}"]})
 

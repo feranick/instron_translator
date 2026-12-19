@@ -6,7 +6,8 @@
 //   {"id": 7, "op": "status", "args": {...}}   ->   {"id": 7, "ok": true, "result": {...}}
 //                                                    {"id": 7, "ok": false, "error": "...", "api_error": "SampleNotOpen"}
 //
-// Diagnostics go to stderr. Ops (read only in this version): hello, connect, status, read, results, units, quit.
+// Diagnostics go to stderr. Ops: hello, connect, status, read, results, units, create_sample, continue_sample,
+// save_sample, get_params, set_params, list_items, balance, quit.
 // It never answers Bluehill's dialogs (they stay for the operator) and never handles its status log; it records
 // both, with the state changes, for `status`.
 //
@@ -167,7 +168,6 @@ namespace Instront
         readonly object _gate = new object();
         readonly List<Dictionary<string, object>> _log = new List<Dictionary<string, object>>();
         public volatile bool Closing;
-        public EnumBluehillState? LastState;
         // The dialog Bluehill shows now: from its OnBluehillDialog until Bluehill's next state change or its closing.
         // Bluehill says when a dialog opens, never when it closes; at the PC (planning.md 6.5, 2026-12-14) a save
         // prompt answered by the operator was followed by SampleClosed and BluehillHome. A prompt answered without a
@@ -213,7 +213,6 @@ namespace Instront
 
         public void OnStateChanged(EnumBluehillState state)
         {
-            LastState = state;
             Shut();
             Note("state", state.ToString());
         }
@@ -466,8 +465,10 @@ namespace Instront
                             c["value"] = Num(api.GetMeasurementData(m.MeasurementName, m.CurrentUnit)
                                                 .GetAwaiter().GetResult());
                         }
-                        catch (Exception ex)
+                        catch (FaultException ex)
                         {
+                            // this channel cannot be read now (e.g. unreachable video extensometer): the others are
+                            // still read; a broken WCF connection is not caught here so Describe() drops it
                             string code;
                             c["value"] = null;
                             c["error"] = Program.Text(ex, out code);

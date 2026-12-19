@@ -535,3 +535,12 @@ still patch the kind "wait" (its new third uses QUICK's kind); `test_guards.py` 
 **labt 2026.12.19.2 taken in, instront 2026.12.19.3:** no test leaves an encoding to the system any more (the run with
 every EncodingWarning an error passes, makensis included). Left for labt: the template's first two plot-page tests
 still patch the kind "wait" (instront's marked fix stays).
+
+**Audit Tiers 1–3, instront 2026.12.19.4:** fixed `BridgeLink.call()` list unwrapping (`choices`/`units` over the
+bridge), case-insensitive `methods._under()` + strict extension suffix checks, `bridge.publish()` preserving live
+Force/Displacement across `snapshot()`, `BluehillHelper.cs` `Status()` `FaultException` narrowing (helper auto-rebuilds
+via `helper_key()`), and `SimBluehill` `events=0`. Dropped `numpy>=2` (~30–40 MB installer win) using stdlib
+`math`/`statistics` + `readings._thin()`, cached `viewer.collect()` with `same_obj` fast path and preserved
+`LIVE_STALE_S` staleness detection, added adaptive `live_read.json` throttling after 60 rows, exposed Bluehill env vars
+in `config.settings()`, deduplicated `winsetup.install()` Bluehill logging, and closed `instrument.local()` in direct
+`probe`. Left `other/Instron-Bluehill-Developer-Kit/vendor/` untouched for owner decision.

@@ -10,6 +10,7 @@
 | INSTRONT_ACCESS | `user`: this process is a facility user whatever its account (an admin's test entry; labt reads it) | unset |
 | INSTRONT_BRIDGE_DIR | the desktop-session bridge's folder (labt's bridge: commands, answers, heartbeat) | $HOME/bridge; on a facility PC live\\bridge |
 | INSTRONT_BLUEHILL_DIR | the folder of Bluehill.API.dll | Program Files (x86)\\Instron\\Bluehill Universal\\bin |
+| INSTRONT_BLUEHILL_ROOT | override Bluehill's data folder (methods, samples, save_to) | profile's bluehill.root; sim: $HOME/sim_bluehill |
 """
 from __future__ import annotations
 
@@ -83,8 +84,18 @@ def bridge_dir() -> Path:
     return _path("INSTRONT_BRIDGE_DIR", default)
 
 
+def bluehill_dir() -> Path:
+    v = os.environ.get("INSTRONT_BLUEHILL_DIR", "").strip()
+    if v:
+        return Path(v).expanduser()
+    pf86 = os.environ.get("ProgramFiles(x86)") or r"C:\Program Files (x86)"
+    return Path(pf86) / "Instron" / "Bluehill Universal" / "bin"
+
+
 def settings() -> dict:
+    root = os.environ.get("INSTRONT_BLUEHILL_ROOT", "").strip()
     return {"INSTRONT_MODE": mode(), "INSTRONT_HOME": str(home()), "INSTRONT_OUT": str(out_dir()),
             "INSTRONT_PROFILE": str(profile_path()),
             "INSTRONT_FACILITY": str(facility_dir()) if facility_dir() else None, "facility": facility_active(),
-            "INSTRONT_BRIDGE_DIR": str(bridge_dir())}
+            "INSTRONT_BRIDGE_DIR": str(bridge_dir()), "INSTRONT_BLUEHILL_DIR": str(bluehill_dir()),
+            "INSTRONT_BLUEHILL_ROOT": str(Path(root).expanduser()) if root else None}

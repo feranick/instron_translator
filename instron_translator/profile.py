@@ -53,7 +53,7 @@ def save(prof: dict) -> None:
 
 
 def set_value(key: str, value) -> dict:
-    """`instront profile set limits.move_max_mm 2`: one value, by its dotted key (a person's command)."""
+    """`instront profile set limits.study_minutes_max 5`: one value, by its dotted key (a person's command)."""
     prof = store.read_json(config.profile_path()) or {}
     d = prof
     parts = key.split(".")

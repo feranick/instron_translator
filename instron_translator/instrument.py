@@ -16,9 +16,9 @@ every test and Bluehill's dialogs stay with the operator, at the frame and in Bl
 """
 from __future__ import annotations
 
+import math
+import statistics
 import time
-
-import numpy as np
 
 from . import bluehill, config
 from .bluehill import BluehillError
@@ -127,14 +127,13 @@ class Instron:
             readings.write_live(rows, units, expected, live=False)
         stats = {}
         for name, unit in units.items():
-            a = np.array([x.get(name) for x in rows], dtype=float)
-            ok = a[np.isfinite(a)]
-            stats[name] = {"unit": unit, "n": int(ok.size), "last": float(ok[-1]) if ok.size else None,
-                           **({"mean": float(ok.mean()), "std": float(ok.std(ddof=1)) if ok.size > 1 else 0.0,
-                               "min": float(ok.min()), "max": float(ok.max())} if ok.size else {}),
+            ok = [float(v) for x in rows
+                  if isinstance(v := x.get(name), (int, float)) and not isinstance(v, bool) and math.isfinite(v)]
+            stats[name] = {"unit": unit, "n": len(ok), "last": ok[-1] if ok else None,
+                           **({"mean": statistics.fmean(ok), "std": statistics.stdev(ok) if len(ok) > 1 else 0.0,
+                               "min": min(ok), "max": max(ok)} if ok else {}),
                            **({"error": errors[name]} if name in errors else {})}
-        kept = rows if len(rows) <= READINGS_KEPT else \
-            [rows[i] for i in np.linspace(0, len(rows) - 1, READINGS_KEPT).round().astype(int)]
+        kept = readings._thin(rows, READINGS_KEPT)
         out = {"channels": stats, "readings": kept, "readings_total": len(rows),
                "seconds": round(time.monotonic() - t0, 2), "bluehill_state": sorted(s for s in states if s)}
         if errors:
@@ -147,12 +146,13 @@ class Instron:
 
     def _readings(self, channels, seconds, every_s, stopped, t0, rows, units, states, errors, expected) -> None:
         from . import readings
-        n = 0
+        n, last_live = 0, -readings.LIVE_LONG_S
         while True:
             if stopped():
                 raise Stopped("STOP while reading")
             r = self._call("read", {"channels": list(channels or [])}, timeout_s=20)
-            t = round(time.monotonic() - t0, 3)
+            now = time.monotonic()
+            t = round(now - t0, 3)
             states.add(r.get("state"))
             row = {"t_s": t}
             for v in r.get("values", []):
@@ -161,7 +161,9 @@ class Instron:
                 if v.get("error"):                  # this channel could not be read now; the others were
                     errors[v["name"]] = v["error"]
             rows.append(row)
-            readings.write_live(rows, units, expected, live=True)
+            if len(rows) <= readings.LIVE_FULL_ROWS or now - last_live >= readings.LIVE_LONG_S:
+                readings.write_live(rows, units, expected, live=True)
+                last_live = now
             n += 1
             nxt = n * every_s
             if nxt > seconds + 1e-9:
